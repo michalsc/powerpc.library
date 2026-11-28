@@ -363,6 +363,8 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
         ULONG aligned_base = ((ULONG)base_pointer + LIB_NEGSIZE + 63) & ~63;
         PPCBase = (struct PrivatePPCBase *)aligned_base;
         MakeFunctions(PPCBase, (APTR)relFuncTable, 0);
+
+        bug("[PPC.m68k] Aligned PowerPC Base at %08lx\n", (ULONG)PPCBase);
         
         PPCBase->pp_Public.PPC_LibNode.lib_Node.ln_Type = NT_LIBRARY;
         PPCBase->pp_Public.PPC_LibNode.lib_Node.ln_Pri = PPC_PRIORITY;
@@ -383,8 +385,6 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
         inter->is_Node.ln_Name = "PowerPC Interrupt";
 
         AddIntServer(INTB_PORTS, inter);
-
-        start_powerpc_proc(PPCBase);
 #if 0
         PPCBase->pp_WaitingTask = SysBase->ThisTask;
         PPCBase->pp_WaitingTaskBit = SIGB_SINGLE;
@@ -440,5 +440,7 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
 
         SumLibrary((struct Library *)PPCBase);
         AddLibrary((struct Library *)PPCBase);
+
+        start_powerpc_proc(PPCBase);
     }
 }
