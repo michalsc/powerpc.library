@@ -7,6 +7,9 @@
 #include <clib/alib_protos.h>
 #include <stddef.h>
 
+#include "powerpc_private.h"
+
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
 size_t strlen(const char * str)
 {
     int len = 0;
