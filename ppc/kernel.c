@@ -577,9 +577,22 @@ ULONG KSystemCall(struct PrivatePPCBase *PowerPCBase, struct SysCall *sc)
     return result;
 }
 
+/*
+    Never returns NULL: if all own frames are out, wait until the m68k
+    sends some home on free_to_ppc (mf_create drains it). The m68k frees
+    independently of this core, so spinning here with EE off makes
+    progress -- as long as no own frame can only come back through
+    post_to_ppc (a reply reusing our frame), which needs the external
+    interrupt to be drained. Revisit if replies start reusing frames.
+*/
 struct MsgFrame *KCreateMsgFramePPC(struct PrivatePPCBase *PowerPCBase)
 {
-    return mf_create(&PowerPCBase->pp_MFSelf);
+    struct MsgFrame *msgFrame;
+
+    while ((msgFrame = mf_create(&PowerPCBase->pp_MFSelf)) == NULL)
+        ;
+
+    return msgFrame;
 }
 
 void KFreeMsgFramePPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* msgFrame)
@@ -950,15 +963,24 @@ PPCKERNEL void Exception_Entry(__reg("r3") struct PrivatePPCBase* PowerPCBase, _
                         KSendMsgFramePPC(PowerPCBase, myFrame);
                         if (!(myData.dm_LoadFlag))
                         {
+                            /*
+                                Load: the m68k writes the value, then ID_DONE,
+                                and leaves the frame to us (interrupt.c).
+                                Stores (dm_LoadFlag = 1) are freed by the m68k.
+                            */
                             while (myFrame->mf_Identifier != ID_DONE);
+                            __atomic_thread_fence(__ATOMIC_ACQUIRE);    /* mf_Arg[0] after ID_DONE */
+
+                            ULONG value = myFrame->mf_Arg[0];
+                            KFreeMsgFramePPC(PowerPCBase, myFrame);
 #ifdef DEBUG
-                            if (myFrame->mf_Arg[0] == ERR_EMEM)
+                            if (value == ERR_EMEM)
                             {
                                 CommonExcError(PowerPCBase, iframe);
                                 break;
                             }
 #endif
-                            if (!(FinDataStore(myFrame->mf_Arg[0], iframe, iframe->if_Context.ec_UPC.ec_SRR0, &myData)))
+                            if (!(FinDataStore(value, iframe, iframe->if_Context.ec_UPC.ec_SRR0, &myData)))
                             {
                                 CommonExcError(PowerPCBase, iframe);
                                 break;

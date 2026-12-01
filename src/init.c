@@ -18,14 +18,23 @@
 #include "support.h"
 #include "process.h"
 #include "constants.h"
+#include "libfunc.h"
 
 #define RESERVED_PPC    (APTR)0xcafebabe
 
-static void putch(REGARG(UBYTE data, "d0"), REGARG(APTR ignore, "a3"))
-{
-    (void)ignore;
+struct PutCharData {
+    int position;
+    char buffer[256];
+};
 
-    *(UBYTE*)0xdeadbeef = data;
+static void putch(REGARG(UBYTE data, "d0"), REGARG(struct PutCharData* chdata, "a3"))
+{
+    chdata->buffer[chdata->position++] = data;
+    if (data == 0 || chdata->position == sizeof(chdata->buffer)) {
+        *(char**)0xbfff04 = chdata->buffer;
+        chdata->position = 0;
+    }
+
 #if USE_RAWPUTCHAR
     asm volatile("move.l 4.w, a6; jsr -516(a6)"::"d"(data):"a6");
 #endif
@@ -34,7 +43,9 @@ static void putch(REGARG(UBYTE data, "d0"), REGARG(APTR ignore, "a3"))
 void kprintf(REGARG(const char * msg, "a0"), REGARG(void * args, "a1")) 
 {
     struct ExecBase *SysBase = *(struct ExecBase **)4UL;
-    RawDoFmt(msg, args, (APTR)putch, NULL);
+    struct PutCharData data;
+    data.position = 0;
+    RawDoFmt(msg, args, (APTR)putch, (APTR)&data);
 }
 
 ULONG L_Reserved()
@@ -85,69 +96,6 @@ ULONG L_ExtFunc()
     return 0;
 }
 
-APTR L_AllocVec32(REGARG(ULONG bytesize, "d0"), REGARG(ULONG attributes, "d1"), REGARG(struct PrivatePPCBase * PPCBase, "a6"))
-{
-    struct ExecBase *SysBase;
-    APTR buffer, alignedbuffer;
-
-    if (PPCBase) SysBase = PPCBase->pp_Public.PPC_SysLib;
-    else SysBase = *(struct ExecBase**)4UL;
-
-    bytesize += 0x38;
-
-    buffer = AllocVec(bytesize, attributes);
-
-    if (buffer) {
-        alignedbuffer = (APTR)(((ULONG)buffer + 31 + 8) & ~31);
-        *(APTR*)((ULONG)alignedbuffer - 4) = buffer;
-        return alignedbuffer;
-    }
-
-    return NULL;
-}
-
-void L_FreeVec32(REGARG(APTR buffer, "a1"), REGARG(struct PrivatePPCBase *PPCBase, "a6"))
-{
-    struct ExecBase *SysBase;
-
-    if (PPCBase) SysBase = PPCBase->pp_Public.PPC_SysLib;
-    else SysBase = *(struct ExecBase**)4UL;
-
-    APTR original = *(APTR*)((ULONG)buffer - 4);
-    
-    FreeVec(original);
-}
-
-struct Message *L_AllocXMsg(REGARG(ULONG bodysize, "d0"), REGARG(struct MsgPort * replyport, "a0"), REGARG(struct PrivatePPCBase * PPCBase, "a6"))
-{
-    struct ExecBase *SysBase = PPCBase->pp_Public.PPC_SysLib;
-    struct Message *msg;
-
-    if (bodysize > 65535 - sizeof(struct Node)) bodysize = 65535 - sizeof(struct Node);
-
-    bodysize = (bodysize + 31) & ~31;
-
-    msg = AllocVec(bodysize + sizeof(struct Node), MEMF_PUBLIC | MEMF_CLEAR);
-
-    if (msg) {
-        msg->mn_Length = bodysize;
-        msg->mn_ReplyPort = replyport;
-    }
-
-    return msg;
-}
-
-void L_FreeXMsg(REGARG(struct Message * msg, "a0"), REGARG(struct PrivatePPCBase *PPCBase, "a6"))
-{
-    struct ExecBase *SysBase = PPCBase->pp_Public.PPC_SysLib;
-    FreeVec(msg);
-}
-
-ULONG L_GetCPU()
-{
-    return CPUF_EMU68;
-}
-
 static const APTR relFuncTable[TOTAL_FUNCS + 1] =
 {
     // Library part
@@ -157,20 +105,20 @@ static const APTR relFuncTable[TOTAL_FUNCS + 1] =
     L_ExtFunc,
 
     // M68k functions
-    L_Reserved,     // (APTR)myRunPPC,
-    L_Reserved,     // (APTR)myWaitForPPC,
+    L_RunPPC,
+    L_WaitForPPC,
     L_GetCPU,
-    L_Reserved,     // (APTR)myPowerDebugMode,
+    L_PowerDebugMode,
     L_AllocVec32,
     L_FreeVec32,
-    L_Reserved,     // (APTR)mySPrintF68K,
+    L_SPrintF68K,
     L_AllocXMsg,
     L_FreeXMsg,
-    L_Reserved,     // (APTR)myPutXMsg,
-    L_Reserved,     // (APTR)myGetPPCState,
-    L_Reserved,     // (APTR)mySetCache68K,
-    L_Reserved,     // (APTR)myCreatePPCTask,
-    L_Reserved,     // (APTR)myCausePPCInterrupt,
+    L_PutXMsg,
+    L_GetPPCState,
+    L_SetCache68K,
+    L_CreatePPCTask,
+    L_CausePPCInterrupt,
 
     // Reserved M68k functions
     L_Reserved,     // (APTR)myReserved,

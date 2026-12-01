@@ -31,6 +31,21 @@ add_executable(powerpc.library
     src/interrupt.c
     src/msgframe.c
     src/asmstubs.c
+
+    src/libfunc/runppc.c
+    src/libfunc/waitforppc.c
+    src/libfunc/getcpu.c
+    src/libfunc/powerdebugmode.c
+    src/libfunc/allocvec32.c
+    src/libfunc/freevec32.c
+    src/libfunc/sprintf68k.c
+    src/libfunc/allocxmsg.c
+    src/libfunc/freexmsg.c
+    src/libfunc/putxmsg.c
+    src/libfunc/getppcstate.c
+    src/libfunc/createppctask.c
+    src/libfunc/setcache68k.c
+    src/libfunc/causeppcinterrupt.c
 )
 
 add_dependencies(powerpc.library build_ppc)

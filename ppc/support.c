@@ -444,16 +444,27 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
     }
 }
 
-void putByte(void *data, char c)
+struct PutCharData {
+    int position;
+    char buffer[256];
+};
+
+void putByte(void *vdata, char c)
 {
-    (void)data;
-    *(volatile uint8_t *)0xdeadbeef = c;
+    struct PutCharData *data = (struct PutCharData*)vdata;
+    data->buffer[data->position++] = c;
+    if (data == 0 || data->position == sizeof(data->buffer)) {
+        *(char**)0xbfff04 = data->buffer;
+        data->position = 0;
+    }
 }
 
 void kprintf(const char * format, ...)
 {
+    struct PutCharData data;
     va_list v;
+    data.position = 0;
     va_start(v, format);
-    vkprintf_pc(putByte, 0, format, v);
+    vkprintf_pc(putByte, &data, format, v);
     va_end(v);
 }

@@ -7,7 +7,9 @@
 #include <clib/alib_protos.h>
 #include <stddef.h>
 
+#include "powerpc.h"
 #include "powerpc_private.h"
+#include "constants.h"
 
 __attribute__((optimize("no-tree-loop-distribute-patterns")))
 size_t strlen(const char * str)
@@ -17,6 +19,100 @@ size_t strlen(const char * str)
     while (*str++) len++;
 
     return len;
+}
+
+void commonRemTask(REGARG(struct Task* myTask, "a1"), REGARG(ULONG flag, "d0"), REGARG(struct ExecBase* SysBase, "a6"))
+{
+    if (!(myTask))
+    {
+        myTask = SysBase->ThisTask;
+    }
+
+    if (myTask->tc_Node.ln_Type == NT_PROCESS)
+    {
+        Forbid();
+        struct PrivatePPCBase* PowerPCBase = (struct PrivatePPCBase*)FindName(&SysBase->LibList, "powerpc.library");
+        struct MirrorTask* currMir;
+        struct MirrorTask* nxtMir;
+        struct MirrorTask* found = NULL;
+        Permit();
+
+        /*
+         * M7: THE ENTRY IS FOUND AND TAKEN OFF IN ONE FORBID SECTION, and what
+         * needs the 68k's time comes after it -- the END frame (CreateMsgFrame
+         * can wait for the PPC to free a frame, Q4), DeleteMsgPort and FreeVec. A
+         * second remover of the same task (the owner exiting while another
+         * process kills it) finds nothing, where it used to find the entry still
+         * listed while this one was waiting for a frame, and freed it twice.
+         * 17.13b sends the END frame first and removes after it (powerpc.s:3130-3140);
+         * the entry is off the list before the PPC task is told now.
+         */
+        Forbid();
+
+        currMir = (struct MirrorTask*)PowerPCBase->pp_MirrorList.mlh_Head;
+
+        while (nxtMir = (struct MirrorTask*)currMir->mt_Node.mln_Succ)
+        {
+            if (currMir->mt_Task == myTask)
+            {
+                Remove((struct Node*)currMir);
+                found = currMir;
+                break;
+            }
+            currMir = nxtMir;
+        }
+
+        Permit();
+
+        if (found)
+        {
+            /*
+             * ONLY A PPC TASK THAT EXISTS IS ENDED -- M3 (REVIEW-LIB.md). An
+             * entry whose first call never came back has no PPC task, and
+             * HandleMsgs (kernel.c) routes ID_END through mf_PPCTask: NULL
+             * was dereferenced there. NO COUNTERPART in WarpOS, whose entry
+             * always holds its PPC process (CreatePPCProc runs before
+             * CreateCoreEntry, powerpc.s:3754-3755, :3816) and whose RemTask
+             * patch signals it (:5039-5041).
+             */
+            if ((!(flag)) && (found->mt_PPCTask))
+            {
+                struct MsgFrame* myFrame = CreateMsgFrame(PowerPCBase);
+                myFrame->mf_Identifier = ID_END;
+                myFrame->mf_PPCTask = found->mt_PPCTask;
+                SendMsgFrame(PowerPCBase, myFrame);
+            }
+            DeleteMsgPort(found->mt_Port);
+            FreeVec(found);
+        }
+    }
+    return;
+}
+
+struct MirrorTask* FindMirror(struct PrivatePPCBase* PowerPCBase, struct Task* task)
+{
+    struct ExecBase* SysBase = PowerPCBase->pp_Public.PPC_SysLib;
+    struct MirrorTask* found = NULL;
+    struct MirrorTask* currMir;
+    struct MirrorTask* nxtMir;
+
+    Forbid();
+
+    currMir = (struct MirrorTask*)PowerPCBase->pp_MirrorList.mlh_Head;
+
+    while (nxtMir = (struct MirrorTask*)currMir->mt_Node.mln_Succ)
+    {
+        if (currMir->mt_Task == task)
+        {
+            found = currMir;
+            break;
+        }
+        currMir = nxtMir;
+    }
+
+    Permit();
+
+    return found;
 }
 
 struct Task * NewCreateTaskTags(struct TagItem *tags)

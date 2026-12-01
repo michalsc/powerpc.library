@@ -3,6 +3,9 @@
 
 #include <exec/tasks.h>
 #include <utility/tagitem.h>
+#include <common/compiler.h>
+
+#include "powerpc.h"
 
 enum {
     TASKTAG_NAME = TAG_USER,
@@ -18,6 +21,8 @@ enum {
 };
 
 struct Task * NewCreateTaskTags(struct TagItem *tags);
+struct MirrorTask* FindMirror(struct PrivatePPCBase* PowerPCBase, struct Task* task);
+void commonRemTask(REGARG(struct Task* myTask, "a1"), REGARG(ULONG flag, "d0"), REGARG(struct ExecBase* SysBase, "a6"));
 
 #define NewCreateTask(...)          \
     ({ struct TagItem tags[] = { __VA_ARGS__ }; struct Task *t = NewCreateTaskTags(tags); t; })

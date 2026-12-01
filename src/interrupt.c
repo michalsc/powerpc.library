@@ -92,29 +92,37 @@ int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
                 }
                 case ID_GETV:
                 {
+                    /*
+                        The PPC waits on this frame for ID_DONE and frees it
+                        itself. Storing ID_DONE hands the frame back, so it
+                        is the last write here and the frame is not freed:
+                        a free would overwrite ID_DONE with ID_FREE and put
+                        the frame on free_to_ppc while the PPC still reads
+                        mf_Arg[0]. The nop orders the result before ID_DONE.
+                    */
                     msgFrame->mf_Arg[0] = *((ULONG*)(msgFrame->mf_Arg[1]));
+                    __asm__ __volatile__("nop" ::: "memory");
                     msgFrame->mf_Identifier = ID_DONE;
-                    FreeMsgFrame(PPCBase, msgFrame);
                     break;
                 }
                 case ID_PUTW:
                 {
                     *((ULONG*)(msgFrame->mf_Arg[1])) = msgFrame->mf_Arg[0];
-                    msgFrame->mf_Identifier = ID_DONE;
+                    /* store: the PPC does not wait for it, the frame goes home */
                     FreeMsgFrame(PPCBase, msgFrame);
                     break;
                 }
                 case ID_PUTH:
                 {
                     *((USHORT*)(msgFrame->mf_Arg[1])) = (USHORT)msgFrame->mf_Arg[0];
-                    msgFrame->mf_Identifier = ID_DONE;
+                    /* store: the PPC does not wait for it, the frame goes home */
                     FreeMsgFrame(PPCBase, msgFrame);
                     break;
                 }
                 case ID_PUTB:
                 {
                     *((UBYTE*)(msgFrame->mf_Arg[1])) = (UBYTE)msgFrame->mf_Arg[0];
-                    msgFrame->mf_Identifier = ID_DONE;
+                    /* store: the PPC does not wait for it, the frame goes home */
                     FreeMsgFrame(PPCBase, msgFrame);
                     break;
                 }

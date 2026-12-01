@@ -15,6 +15,9 @@ struct PrivatePPCBase {
     struct PPCBase      pp_Public;
     struct MinList      pp_MirrorList;
 
+    /* Replaced exec functions */
+    APTR                pp_OldRemTask;
+    
     /* main process */
     struct Process *    pp_MasterProcess;
     struct MsgPort*     pp_MasterControl;
