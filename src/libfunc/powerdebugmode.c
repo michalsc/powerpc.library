@@ -5,10 +5,15 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 void L_PowerDebugMode(REGARG(ULONG debuglevel, "d0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
     struct PPCArgs pa;
+
+    DFUNC(bug("[PPC] powerpc.library/PowerDebugMode(%08x)\n", debuglevel));
 
     if (debuglevel > 3)
     {

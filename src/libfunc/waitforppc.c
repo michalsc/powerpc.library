@@ -10,12 +10,17 @@
 #include "../constants.h"
 #include "../support.h"
 #include "../asmstubs.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 LONG L_WaitForPPC(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
     struct MsgFrame* myFrame;
     struct ExecBase* SysBase            = PowerPCBase->pp_Public.PPC_SysLib;
     struct Task* thisTask               = SysBase->ThisTask;
+
+    DFUNC(bug("[PPC] powerpc.library/WaitForPPC(%08x)\n", (ULONG)PPStruct));
 
     ULONG Signals;
 

@@ -4,11 +4,16 @@
 #include <proto/exec.h>
 
 #include "../powerpc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 APTR L_AllocVec32(REGARG(ULONG bytesize, "d0"), REGARG(ULONG attributes, "d1"), REGARG(struct PrivatePPCBase * PPCBase, "a6"))
 {
     struct ExecBase *SysBase;
     APTR buffer, alignedbuffer;
+
+    DFUNC(bug("[PPC] powerpc.library/AllocVec32(%08x, %08x)\n", bytesize, attributes));
 
     if (PPCBase) SysBase = PPCBase->pp_Public.PPC_SysLib;
     else SysBase = *(struct ExecBase**)4UL;

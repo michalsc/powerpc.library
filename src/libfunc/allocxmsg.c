@@ -6,10 +6,15 @@
 #include <proto/powerpc.h>
 
 #include "../powerpc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 struct Message* L_AllocXMsg(REGARG(ULONG bodysize, "d0"), REGARG(struct MsgPort* replyport, "a0"), REGARG(struct PPCBase* PowerPCBase, "a6"))
 {
     struct Message* myXMsg;
+
+    DFUNC(bug("[PPC] powerpc.library/AllocXMsg(%08x, %08x)\n", bodysize, (ULONG)replyport));
 
     /*
      * F8 (REVIEW-LIB.md): THE HEADER IS PART OF THE MESSAGE. This added 31 to the

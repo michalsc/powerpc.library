@@ -4,10 +4,15 @@
 #include <proto/exec.h>
 
 #include "../powerpc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 void L_SetCache68K(REGARG(ULONG cacheflags, "d0"), REGARG(APTR start, "a0"), REGARG(ULONG length, "d1"), REGARG(struct PPCBase* PowerPCBase, "a6"))
 {
     struct ExecBase* SysBase = PowerPCBase->PPC_SysLib;
+
+    DFUNC(bug("[PPC] powerpc.library/SetCache68K(%08x, %08x, %08x)\n", cacheflags, (ULONG)start, length));
 
     switch (cacheflags)
     {

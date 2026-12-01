@@ -5,12 +5,17 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 ULONG L_GetPPCState(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
     struct PPCArgs pa;
     LONG status;
     ULONG result = 0;
+
+    DFUNC(bug("[PPC] powerpc.library/GetPPCState()\n"));
 
     pa.PP_Code      = PowerPCBase;
     pa.PP_Offset    = _LVOSetHardware;

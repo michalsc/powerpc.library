@@ -5,10 +5,15 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 struct TaskPPC* L_CreatePPCTask(REGARG(struct TagItem* TagItems, "a0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
     struct PPCArgs pa;
+
+    DFUNC(bug("[PPC] powerpc.library/CreatePPCTask(%08x)\n", (ULONG)TagItems));
 
     pa.PP_Code      = PowerPCBase;
     pa.PP_Offset    = _LVOCreateTaskPPC;

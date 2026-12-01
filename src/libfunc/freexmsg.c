@@ -8,9 +8,14 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 void L_FreeXMsg(REGARG(struct Message * myXMsg, "a0"), REGARG(struct PrivatePPCBase *PowerPCBase, "a6"))
 {
+    DFUNC(bug("[PPC] powerpc.library/FreeXMsg(%08x)\n", (ULONG)myXMsg));
+
     /*
      * F6: A PPC XMsg GOES TO THE PPC. AllocXMsgPPC's block is pooled PPC
      * memory with MAGIC_COOKIE at msg-16 (functionsppc.c myAllocVecPPC, the

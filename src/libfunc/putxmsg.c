@@ -5,9 +5,14 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 void L_PutXMsg(REGARG(struct MsgPort* MsgPortPPC, "a0"), REGARG(struct Message* message, "a1"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
+    DFUNC(bug("[PPC] powerpc.library/PutXMsg(%08x, %08x)\n", (ULONG)MsgPortPPC, (ULONG)message));
+
     message->mn_Node.ln_Type = NT_XMSG68K;
     struct MsgFrame* myFrame = CreateMsgFrame(PowerPCBase);
 

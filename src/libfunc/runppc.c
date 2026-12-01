@@ -9,6 +9,9 @@
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../support.h"
+#include "../powerpc_private.h"
+
+#define DFUNC(x) x
 
 asm(
 "           .globl _L_RunPPC    \n"
@@ -30,6 +33,8 @@ LONG L_RunPPC_(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCB
     ULONG  stackMem, stackSize = 0, taskName;
     UWORD  cmndSize;
     STRPTR cmndName;
+
+    DFUNC(bug("[PPC] powerpc.library/RunPPC(%08x)\n", (ULONG)PPStruct));
 
     if (thisTask->tc_Node.ln_Type != NT_PROCESS)
     {
