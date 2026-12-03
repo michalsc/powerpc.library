@@ -11,6 +11,7 @@ const struct {
     APTR function;
 } patch[] = {
     { -312, L_SPrintF },
+    { -318, L_Run68KLowLevel },
     { -402, L_InsertPPC },
     { -408, L_AddHeadPPC },
     { -414, L_AddTailPPC },
@@ -22,6 +23,11 @@ const struct {
     { -450, L_FindTagItemPPC },
     { -456, L_GetTagDataPPC },
     { -462, L_NextTagItemPPC },
+    { -468, L_AllocSignalPPC },
+    { -474, L_FreeSignalPPC },
+    { -480, L_SetSignalPPC },
+    { -486, L_SignalPPC },
+    { -504, L_Signal68K },
     { -528, L_Super },
     { -534, L_User },
     { -588, L_ChangeMMU },
@@ -73,10 +79,6 @@ const struct {
 #define AddUniqueSemaphorePPC(v1)  PPCLP2(PowerPCBase,-858,LONG,		struct Library *,3,PowerPCBase,struct SignalSemaphorePPC *,4,v1)	
 
         /* *** signals */
-#define AllocSignalPPC(v1)	PPCLP2	(PowerPCBase,-468,LONG,		struct Library *,3,PowerPCBase,LONG,4,v1)
-#define FreeSignalPPC(v1)	PPCLP2NR(PowerPCBase,-474,		struct Library *,3,PowerPCBase,LONG,4,v1)
-#define SetSignalPPC(v1,v2)	PPCLP3	(PowerPCBase,-480,ULONG,	struct Library *,3,PowerPCBase,ULONG,4,v1,ULONG,5,v2)
-#define SignalPPC(v1,v2)	PPCLP3NR(PowerPCBase,-486,		struct Library *,3,PowerPCBase,struct TaskPPC *,4,v1,ULONG,5,v2)
 #define WaitPPC(v1)		PPCLP2	(PowerPCBase,-492,ULONG,	struct Library *,3,PowerPCBase,ULONG,4,v1)
 #define WaitTime(v1,v2)		PPCLP3	(PowerPCBase,-552,ULONG,	struct Library *,3,PowerPCBase,ULONG,4,v1,ULONG,5,v2)
 #define SetExceptPPC(v1,v2,v3)	PPCLP4	(PowerPCBase,-780,ULONG,	struct Library *,3,PowerPCBase,ULONG,4,v1,ULONG,5,v2,ULONG,6,v3)
@@ -122,7 +124,6 @@ const struct {
 #define IsExceptionMode()	PPCLP1(PowerPCBase,-864,BOOL,struct Library *,3,PowerPCBase)
 
         /* *** 68K connection */
-#define Signal68K(v1,v2)	PPCLP3NR(PowerPCBase,-504,		struct Library *,3,PowerPCBase,struct Task *,4,v1,ULONG,5,v2)
 #define RawDoFmtPPC(v1,v2,v3,v4) PPCLP5(PowerPCBase,-840,APTR,		struct Library *,3,PowerPCBase,STRPTR,4,v1,APTR,5,v2,void (*)(void),6,v3,APTR,7,v4)	
 
 #endif

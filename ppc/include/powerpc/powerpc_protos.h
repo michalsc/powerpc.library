@@ -9,7 +9,6 @@
 **       All Rights Reserved
 */
 
-
 #ifndef UTILITY_TAGITEM_H
 #include <utility/tagitem.h>
 #endif
@@ -40,6 +39,8 @@ extern struct Library *PowerPCBase;
 
         /* *** debugging */
 #define SPrintF(v1,v2) 		PPCLP3NR(PowerPCBase,-312,		struct Library *,3,PowerPCBase,STRPTR,4,v1,APTR,5,v2)
+
+#define Run68KLowLevel(v1,v2,v3,v4,v5,v6) PPCLP7(PowerPCBase,-318,ULONG,	struct Library *,3,PowerPCBase,ULONG,4,v1,ULONG,5,v2,ULONG,6,v3,ULONG,7,v4,ULONG,8,v5,ULONG,9,v6)
 
         /* *** memory */
 #define AllocVecPPC(v1,v2,v3) 	PPCLP4	(PowerPCBase,-324,APTR,		struct Library *,3,PowerPCBase,ULONG,4,v1,ULONG,5,v2,ULONG,6,v3)

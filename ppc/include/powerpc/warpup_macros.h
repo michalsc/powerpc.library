@@ -127,4 +127,47 @@
         __lvo_func(__a1,__a2,__a3,__a4,__a5);                                           \
     })
 
+#define PPCLP6(baseName,lvo,returnType,arg1Type,arg1Reg,arg1,arg2Type,arg2Reg,arg2,arg3Type,arg3Reg,arg3,arg4Type,arg4Reg,arg4,arg5Type,arg5Reg,arg5,arg6Type,arg6Reg,arg6) \
+    ({                                                                                  \
+        APTR __a1 = (arg1);                                                         \
+        arg2Type __a2 = (arg2);                                                         \
+        arg3Type __a3 = (arg3);                                                         \
+        arg4Type __a4 = (arg4);                                                         \
+        arg5Type __a5 = (arg5);                                                         \
+        arg6Type __a6 = (arg6);                                                         \
+        APTR * __funcPtr = (APTR*)(2+((ULONG)baseName)+lvo);                            \
+        if((arg1Reg)!=3) __ARGUMENT_ERROR(PPCLP6,1,arg1Reg);                            \
+        if((arg2Reg)!=4) __ARGUMENT_ERROR(PPCLP6,2,arg2Reg);                            \
+        if((arg3Reg)!=5) __ARGUMENT_ERROR(PPCLP6,3,arg3Reg);                            \
+        if((arg4Reg)!=6) __ARGUMENT_ERROR(PPCLP6,4,arg4Reg);                            \
+        if((arg5Reg)!=7) __ARGUMENT_ERROR(PPCLP6,5,arg5Reg);                            \
+        if((arg6Reg)!=8) __ARGUMENT_ERROR(PPCLP6,6,arg6Reg);                            \
+        returnType (*__lvo_func)(APTR,arg2Type,arg3Type,arg4Type,arg5Type,arg6Type) =        \
+                (returnType (*)(APTR,arg2Type,arg3Type,arg4Type,arg5Type,arg6Type))*__funcPtr; \
+        __lvo_func(__a1,__a2,__a3,__a4,__a5,__a6);                                           \
+    })
+
+
+#define PPCLP7(baseName,lvo,returnType,arg1Type,arg1Reg,arg1,arg2Type,arg2Reg,arg2,arg3Type,arg3Reg,arg3,arg4Type,arg4Reg,arg4,arg5Type,arg5Reg,arg5,arg6Type,arg6Reg,arg6,arg7Type,arg7Reg,arg7) \
+    ({                                                                                  \
+        APTR __a1 = (arg1);                                                         \
+        arg2Type __a2 = (arg2);                                                         \
+        arg3Type __a3 = (arg3);                                                         \
+        arg4Type __a4 = (arg4);                                                         \
+        arg5Type __a5 = (arg5);                                                         \
+        arg6Type __a6 = (arg6);                                                         \
+        arg7Type __a7 = (arg7);                                                         \
+        APTR * __funcPtr = (APTR*)(2+((ULONG)baseName)+lvo);                            \
+        if((arg1Reg)!=3) __ARGUMENT_ERROR(PPCLP7,1,arg1Reg);                            \
+        if((arg2Reg)!=4) __ARGUMENT_ERROR(PPCLP7,2,arg2Reg);                            \
+        if((arg3Reg)!=5) __ARGUMENT_ERROR(PPCLP7,3,arg3Reg);                            \
+        if((arg4Reg)!=6) __ARGUMENT_ERROR(PPCLP7,4,arg4Reg);                            \
+        if((arg5Reg)!=7) __ARGUMENT_ERROR(PPCLP7,5,arg5Reg);                            \
+        if((arg6Reg)!=8) __ARGUMENT_ERROR(PPCLP7,6,arg6Reg);                            \
+        if((arg7Reg)!=9) __ARGUMENT_ERROR(PPCLP7,7,arg7Reg);                            \
+        returnType (*__lvo_func)(APTR,arg2Type,arg3Type,arg4Type,arg5Type,arg6Type,arg7Type) =        \
+                (returnType (*)(APTR,arg2Type,arg3Type,arg4Type,arg5Type,arg6Type,arg7Type))*__funcPtr; \
+        __lvo_func(__a1,__a2,__a3,__a4,__a5,__a6,__a7);                                           \
+    })
+
 #endif /* _POWERPC_WARPUP_MACROS_H */

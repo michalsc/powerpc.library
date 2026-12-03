@@ -8,6 +8,7 @@
 #include <devices/timer.h>
 #include <utility/tagitem.h>
 #include <powerpc/powerpc.h>
+#include <powerpc/tasksPPC.h>
 #pragma pack(pop)
 
 void L_SPrintF(struct PPCBase *, STRPTR format_string, APTR args);
@@ -33,5 +34,12 @@ void L_GetHALInfo(struct PPCBase *PowerPCBase, struct TagItem *tagList);
 ULONG L_Super(struct PPCBase *);
 void L_User(struct PPCBase *, ULONG key);
 void L_CauseInterrupt(struct PPCBase *PowerPCBase);
+ULONG L_Run68KLowLevel(struct PPCBase* PowerPCBase, ULONG Code, LONG Offset, 
+                       ULONG a0, ULONG a1, ULONG d0, ULONG d1);
+LONG L_AllocSignalPPC(struct PPCBase *PowerPCBase, LONG signum);
+void L_FreeSignalPPC(struct PPCBase* PowerPCBase, LONG signum);
+ULONG L_SetSignalPPC(struct PPCBase* PowerPCBase, ULONG signals, ULONG mask);
+void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signals);
+void L_Signal68K(struct PPCBase* PowerPCBase, struct Task* task, ULONG signals);
 
 #endif /* __LIBFUNC_H */

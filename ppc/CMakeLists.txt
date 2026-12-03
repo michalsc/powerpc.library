@@ -17,7 +17,16 @@ add_executable(ppc_rom
   support.c
   patcher.c
   msgframe.c
+  mutex.c
+  scheduler.c
 
+  #libfunc/run68k.c
+  libfunc/allocsignalppc.c
+  libfunc/freesignalppc.c
+  libfunc/setsignalppc.c
+  libfunc/signalppc.c
+  libfunc/signal68k.c
+  libfunc/run68klowlevel.c
   libfunc/addheadppc.c
   libfunc/addtailppc.c
   libfunc/addtimeppc.c
@@ -49,7 +58,7 @@ get_git_hash(GIT_HASH)
 target_link_options(ppc_rom PRIVATE -Wl,--build-id=none -nostdlib -nostartfiles -static -Wl,-Map -Wl,${CMAKE_BINARY_DIR}/ppc_rom.map -T ${LINKER_SCRIPT} ${CMAKE_CURRENT_SOURCE_DIR}/ldscript-ppc.lds)
 target_compile_options(ppc_rom PRIVATE -fno-pic -fno-delete-null-pointer-checks -fpack-struct=2 -falign-functions=32 -O2 -mcpu=G3 -fno-asynchronous-unwind-tables -fno-dwarf2-cfi-asm -fno-strict-aliasing -fno-exceptions -ffreestanding -fcall-saved-r2 -fcall-saved-r12 -fcall-saved-r13 -Wall -Wextra -Werror)
 target_include_directories(ppc_rom PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_BINARY_DIR})
-target_compile_definitions(ppc_rom PRIVATE __PPC__)
+target_compile_definitions(ppc_rom PRIVATE __PPC__ __timeval_defined)
 
 target_include_directories(ppc_rom PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_include_directories(ppc_rom PRIVATE /opt/m68k-amigaos/m68k-amigaos/ndk-include)

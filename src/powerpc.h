@@ -17,7 +17,7 @@ struct PrivatePPCBase {
 
     /* Replaced exec functions */
     APTR                pp_OldRemTask;
-    
+
     /* main process */
     struct Process *    pp_MasterProcess;
     struct MsgPort*     pp_MasterControl;
@@ -28,6 +28,8 @@ struct PrivatePPCBase {
     /* Task management */
     struct TaskPPC*     pp_ThisPPCProc;
     struct TaskPPC*     pp_TaskExcept;
+
+    const ULONG*        pp_NICETable;
 
     struct MinList      pp_WaitingTasks;
     struct MinList      pp_ReadyTasks;
@@ -63,18 +65,30 @@ struct PrivatePPCBase {
     struct LibSema      pp_SemSnoopList;
     struct LibSema      pp_SemMemory;
 
-
     LONG                pp_LowActivityPri;
     ULONG               pp_IdSysTasks;
     ULONG               pp_IdUsrTasks;
 
-
+    UBYTE               pp_FlagReschedule;      //read by CPUStats
+    UBYTE               pp_FlagForbid;
+    UBYTE               pp_FlagWait;
+    UBYTE               pp_FlagPortInUse;  //for nt_IntPort....not used
     UBYTE               pp_BusyCounter;
+
+    volatile UBYTE      pp_ExternalInt;
+    ULONG               pp_NumAllTasks;
+    ULONG               pp_StartTBL;
+    ULONG               pp_CurrentTBL;
+    ULONG               pp_SystemLoad;
+    ULONG               pp_CPULoad;
+
+    volatile ULONG      pp_Mutex;
 
     /* Placeholder for NULL-Task context */
     APTR                pp_iFrame;
     ULONG               pp_pvr;
 
+    struct MsgPortPPC*  pp_CurrentPort;
     volatile UBYTE      pp_ExceptionMode;
 
     LONG                pp_LowActivityPriOffset;

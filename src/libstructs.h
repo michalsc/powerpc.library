@@ -272,7 +272,7 @@ struct ExcData {
     struct TaskPPC*             ed_Task;
     volatile ULONG              ed_Flags;
     ULONG                       ed_ExcID;
-    ULONG                       ed_RemovalTime;
+    APTR                        ed_TimeBasePtr;
     ULONG                       ed_TimeBaseUpper;
     ULONG                       ed_TimeBaseLower;
     struct ExcData*             ed_LastExc;

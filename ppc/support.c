@@ -3,6 +3,9 @@
 #include <stdint.h>
 
 #include "support.h"
+#include <powerpc/powerpc_protos.h>
+
+#include "../src/powerpc.h"
 
 static inline __attribute__((always_inline)) uint64_t BE64(uint64_t x)
 {
@@ -467,4 +470,65 @@ void kprintf(const char * format, ...)
     va_start(v, format);
     vkprintf_pc(putByte, &data, format, v);
     va_end(v);
+}
+
+
+void FreeVec68K(struct PPCBase* PowerPCBase, APTR memBlock)
+{
+    Run68KLowLevel((ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
+
+    return;
+}
+
+
+void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase)
+{
+    if (!(PowerPCBase->pp_ExceptionMode))
+    {
+        ULONG key = Super();
+        PowerPCBase->pp_ExceptionMode = -1;
+        setDEC(30);
+        User(key);
+        while (PowerPCBase->pp_ExceptionMode);
+    }
+
+    return;
+}
+
+ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal)
+{
+    struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;
+
+    ULONG sigmask;
+
+    LockMutexPPC(&privPowerPCBase->pp_Mutex);
+
+    sigmask = (myTask->tp_Task.tc_SigRecvd | signal) & myTask->tp_Task.tc_SigExcept;
+
+    if (!(sigmask))
+    {
+        FreeMutexPPC(&PowerPCBase->pp_Mutex);
+        return signal;
+    }
+
+    myTask->tp_Task.tc_SigRecvd |= sigmask;
+    signal = signal & ~sigmask;
+    PowerPCBase->pp_TaskExcept = myTask;
+    FreeMutexPPC(&PowerPCBase->pp_Mutex);
+    CauseDECInterrupt(PowerPCBase);
+
+    /*
+        * THE WAIT READS THE FIELD EVERY TIME -- T5 (REVIEW-LIB.md). This was
+        * "while (test = (volatile ULONG)PowerPCBase->pp_TaskExcept);": the cast
+        * made the VALUE volatile, not the access, and the compiled loop spun on a
+        * register. When CauseDECInterrupt returned before the kernel's TaskCheck
+        * had cleared the field -- a spurious external interrupt, or a trace or
+        * perfmon exit, ends its wait -- the caller spun for ever. Now it waits
+        * until TaskCheck runs, at the latest on the next scheduler tick. WarpOS
+        * and 17.13b load the field on every turn (CheckExcSignals .check,
+        * powerpc.p:3141-3144; .IntWait2, ppcfunctions.p:6237-6239): THIS MATCHES.
+        */
+    while (*((volatile ULONG*)&PowerPCBase->pp_TaskExcept));
+
+    return signal;
 }

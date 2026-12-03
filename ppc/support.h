@@ -3,6 +3,7 @@
 
 #include <exec/types.h>
 #include "../src/libstructs.h"
+#include "../src/powerpc.h"
 
 #define __used__ __attribute__((__used__))
 
@@ -58,7 +59,7 @@ static inline void setBASE(APTR base)
 static inline ULONG getDEC()
 {
     ULONG dec;
-    asm volatile("mfdec %0, 22":"=r"(dec));
+    asm volatile("mfdec %0":"=r"(dec));
     return dec;
 }
 static inline void setDEC(ULONG dec)
@@ -115,5 +116,39 @@ static inline ULONG SystemCall(struct SysCall *sysCall)
 
     return ret;
 }
+
+void LockMutexPPC(volatile ULONG *mutex);
+LONG TryMutexPPC(volatile ULONG *mutex);
+void FreeMutexPPC(volatile ULONG *mutex);
+void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase);
+ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal);
+void InsertOnPri(struct PrivatePPCBase* PowerPCBase, struct List* list, struct TaskPPC* myTask);
+
+#define _LVOAllocVec32      -54
+#define _LVOFreeVec32       -60
+#define _LVOSprintF68K      -66
+#define _LVOAllocVec        -684
+#define _LVOAllocMem        -198
+#define _LVOStricmp         -162
+#define _LVOInsertPPC       -402
+#define _LVOFindNamePPC     -444
+#define _LVOSystemStart     -870
+#define _LVOStartTask       -876
+#define _LVOEndTask         -882
+
+#undef TASKPPCB_ATOMIC      //TasksPPC.h is wrong. See TasksPPC.i
+#undef TASKPPCF_ATOMIC
+#define TASKPPCB_EMULATOR   4
+#define TASKPPCB_ATOMIC     5
+#define TASKPPCB_ASYNC68K   12      //Q1: an async Run68K is out, WaitFor68K collects it
+#define TASKPPCB_DELETED    13      //W3: DeleteTaskPPC has torn this task down
+#define TASKPPCB_CREATORPPC 14
+#define TASKPPCB_CRASHED    15
+#define TASKPPCF_EMULATOR   (1L<<4)
+#define TASKPPCF_ATOMIC     (1L<<5)
+#define TASKPPCF_ASYNC68K   (1L<<12)
+#define TASKPPCF_DELETED    (1L<<13)
+#define TASKPPCF_CREATORPPC (1L<<14)
+#define TASKPPCF_CRASHED    (1L<<15)
 
 #endif /* _SUPPORT_H */
