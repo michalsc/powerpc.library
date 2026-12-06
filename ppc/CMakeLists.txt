@@ -71,6 +71,7 @@ add_executable(ppc_rom
   libfunc/attemptsemaphoreppc.c
   libfunc/addsemaphoreppc.c
   libfunc/remsemaphoreppc.c
+  libfunc/getmsgppc.c
 )
 
 get_verstring(VERSTRING)

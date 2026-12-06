@@ -329,18 +329,11 @@ void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     {
         if (currSnoop->sd_Type == SNOOP_START)
         {
-            #if 0
-            ULONG (*runSnoop)(__reg("r2") ULONG, __reg("r3") struct TaskPPC*,
-            __reg("r4") ULONG, __reg("r5") struct Task*,
-            __reg("r6") ULONG) = currSnoop->sd_Code;
-            ULONG tempR2 = getR2();
-            runSnoop(currSnoop->sd_Data, myTask, myCode, (struct Task*)myFrame->mf_Arg[2], CREATOR_68K);
-            storeR2(tempR2);
-            #endif
+            CallSnoop(currSnoop->sd_Code, currSnoop->sd_Data, (ULONG)myTask, myCode, myFrame->mf_Arg[2], CREATOR_68K);
         }
         currSnoop = nextSnoop;
     }
-    //ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
     /* assign the 68k mask over this task's -- Sonnet's StartCode does
      * exactly this here, ppcfunctions.p:10334-10335; see kernel.c's ID_DONE

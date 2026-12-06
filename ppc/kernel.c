@@ -228,49 +228,6 @@ static BOOL excTimedDue(struct ExcData* excData, struct iframe* iframe)
     return TRUE;
 }
 
-static inline void CallTaskHook(APTR code, ULONG toc)
-{
-    ULONG saved_r2;
-
-    __asm__ volatile(
-        "mr     %[sv], 2            \n\t"   /* save compiler's r2 (SDA/TOC) */
-        "mr     2, %[a]             \n\t"   /* param 1 -> r2               */
-        "mtctr  %[fn]               \n\t"
-        "bctrl                      \n\t"   /* call, lr = return address   */
-        "mr     2, %[sv]            \n\t"   /* restore r2                  */
-        : [sv] "=&r"(saved_r2)
-        : [a]  "r"(toc),
-          [fn] "r"(code)
-        : "r0", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
-          "ctr", "lr", "xer",
-          "cr0", "cr1", "cr5", "cr6", "cr7",
-          "memory");
-}
-
-
-static inline ULONG CallHandler(APTR fn, ULONG arg_r2, APTR arg_r3)
-{
-    register ULONG r3 __asm__("r3") = (ULONG)arg_r3;
-    ULONG saved_r2;
-
-    __asm__ volatile(
-        "mr     %[sv], 2            \n\t"   /* save compiler's r2 (SDA/TOC) */
-        "mr     2, %[a]             \n\t"   /* param 1 -> r2               */
-        "mtctr  %[fn]               \n\t"
-        "bctrl                      \n\t"   /* call, lr = return address   */
-        "mr     2, %[sv]            \n\t"   /* restore r2                  */
-        : [sv] "=&r"(saved_r2),
-          "+r"(r3)                          /* param 2 in, result out      */
-        : [a]  "r"(arg_r2),
-          [fn] "r"(fn)
-        : "r0", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
-          "ctr", "lr", "xer",
-          "cr0", "cr1", "cr5", "cr6", "cr7",
-          "memory");
-
-    return r3;
-}
-
 ULONG CommonExcHandler(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe, struct List* excList)
 {
     struct ExcData* nxtNode;

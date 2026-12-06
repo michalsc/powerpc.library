@@ -65,5 +65,6 @@ void L_FreeSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemapho
 LONG L_AttemptSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 LONG L_AddSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 void L_RemSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
+struct Message* L_GetMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
 
 #endif /* __LIBFUNC_H */

@@ -132,6 +132,87 @@ static inline void __attribute__((noreturn)) TaskHalt(void)
     asm volatile("\n1: b 1b");
     __builtin_unreachable();
 }
+LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct);
+void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame);
+APTR AllocatePPC(struct PrivatePPCBase* PowerPCBase, struct MemHeader* memHeader, ULONG byteSize);
+void DeallocatePPC(struct PrivatePPCBase* PowerPCBase, struct MemHeader* memHeader, APTR memoryBlock, ULONG byteSize);
+void MergeIntMsgs(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
+void ForbidPPC(struct PrivatePPCBase* PowerPCBase);
+void PermitPPC(struct PrivatePPCBase* PowerPCBase);
+
+static inline ULONG getLeadZ(ULONG value) {
+    asm volatile("cntlzw %0, %0":"+r"(value));
+    return value;
+}
+
+static inline void CallTaskHook(APTR code, ULONG toc)
+{
+    ULONG saved_r2;
+
+    __asm__ volatile(
+        "mr     %[sv], 2            \n\t"   /* save compiler's r2 (SDA/TOC) */
+        "mr     2, %[a]             \n\t"   /* param 1 -> r2               */
+        "mtctr  %[fn]               \n\t"
+        "bctrl                      \n\t"   /* call, lr = return address   */
+        "mr     2, %[sv]            \n\t"   /* restore r2                  */
+        : [sv] "=&r"(saved_r2)
+        : [a]  "r"(toc),
+          [fn] "r"(code)
+        : "r0", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
+          "ctr", "lr", "xer",
+          "cr0", "cr1", "cr5", "cr6", "cr7",
+          "memory");
+}
+
+static inline ULONG CallHandler(APTR fn, ULONG arg_r2, APTR arg_r3)
+{
+    register ULONG r3 __asm__("r3") = (ULONG)arg_r3;
+    ULONG saved_r2;
+
+    __asm__ volatile(
+        "mr     %[sv], 2            \n\t"   /* save compiler's r2 (SDA/TOC) */
+        "mr     2, %[a]             \n\t"   /* param 1 -> r2               */
+        "mtctr  %[fn]               \n\t"
+        "bctrl                      \n\t"   /* call, lr = return address   */
+        "mr     2, %[sv]            \n\t"   /* restore r2                  */
+        : [sv] "=&r"(saved_r2),
+          "+r"(r3)                          /* param 2 in, result out      */
+        : [a]  "r"(arg_r2),
+          [fn] "r"(fn)
+        : "r0", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
+          "ctr", "lr", "xer",
+          "cr0", "cr1", "cr5", "cr6", "cr7",
+          "memory");
+
+    return r3;
+}
+
+static inline ULONG CallSnoop(APTR fn, ULONG arg_r2, ULONG arg_r3, ULONG arg_r4, ULONG arg_r5, ULONG arg_r6)
+{
+    register ULONG r3 __asm__("r3") = (ULONG)arg_r3;
+    register ULONG r4 __asm__("r4") = (ULONG)arg_r4;
+    register ULONG r5 __asm__("r5") = (ULONG)arg_r5;
+    register ULONG r6 __asm__("r6") = (ULONG)arg_r6;
+    ULONG saved_r2;
+
+    __asm__ volatile(
+        "mr     %[sv], 2            \n\t"   /* save compiler's r2 (SDA/TOC) */
+        "mr     2, %[a]             \n\t"   /* param 1 -> r2               */
+        "mtctr  %[fn]               \n\t"
+        "bctrl                      \n\t"   /* call, lr = return address   */
+        "mr     2, %[sv]            \n\t"   /* restore r2                  */
+        : [sv] "=&r"(saved_r2),
+          "+r"(r3)                          /* param 2 in, result out      */
+        : [a]  "r"(arg_r2),
+          [fn] "r"(fn),
+          "r"(r4), "r"(r5), "r"(r6)
+        : "r0", "r7", "r8", "r9", "r10", "r11", "r12",
+          "ctr", "lr", "xer",
+          "cr0", "cr1", "cr5", "cr6", "cr7",
+          "memory");
+
+    return r3;
+}
 
 #define _LVOAllocVec32      -54
 #define _LVOFreeVec32       -60

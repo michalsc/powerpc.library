@@ -12,6 +12,5 @@
 
 void L_FreeAllMem(struct PPCBase*)
 {
-    DFUNC(kprintf("[PPC] powerpc.library/FreeAllMem() NOT IMPLEMENTED!\n"));
-    while(1);
+    DFUNC(kprintf("[PPC] powerpc.library/FreeAllMem() NOT YET THERE?!\n"));
 }

@@ -15,7 +15,7 @@ void L_CauseInterrupt(struct PPCBase *)
     struct SysCall sc;
     //sc.sc_Function = SC_CAUSE;
     
-    DFUNC(kprintf("[PPC] powerpc.library/CauseInterrupt()\n"));
+    DFUNC(kprintf("[PPC] powerpc.library/CauseInterrupt() - not yet right!\n"));
 
     SystemCall(&sc);
 }

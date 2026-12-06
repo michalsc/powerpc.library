@@ -1,6 +1,8 @@
 #pragma pack(push,2)
 #include <exec/types.h>
 #include <exec/memory.h>
+#include <powerpc/powerpc_protos.h>
+#include <powerpc/portsPPC.h>
 #pragma pack(pop)
 
 #include <stdlib.h>
@@ -8,9 +10,9 @@
 #include <stdint.h>
 
 #include "support.h"
-#include <powerpc/powerpc_protos.h>
 
 #include "../src/powerpc.h"
+#include "../src/constants.h"
 
 static inline __attribute__((always_inline)) uint64_t BE64(uint64_t x)
 {
@@ -716,11 +718,7 @@ void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     {
         if (currSnoop->sd_Type == SNOOP_EXIT)
         {
-            /*ULONG tempR2 = getR2();
-            ULONG (*runSnoop)(__reg("r2") ULONG, __reg("r3") struct TaskPPC*) = currSnoop->sd_Code;
-            runSnoop(currSnoop->sd_Data, PPCtask);
-            storeR2(tempR2);
-            */
+            CallSnoop(currSnoop->sd_Code, currSnoop->sd_Data, (ULONG)PPCtask, 0, 0, 0);
         }
         currSnoop = nextSnoop;
     }
@@ -742,4 +740,164 @@ void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     PowerPCBase->pp_FlagReschedule = -1;
     CauseDECInterrupt(PowerPCBase);
     TaskHalt();
+}
+
+
+APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byteSize)
+{
+    struct MemChunk* currChunk = NULL;
+
+    if (byteSize)
+    {
+        byteSize = (byteSize + 31) & -32;
+
+        if (byteSize <= memHeader->mh_Free)
+        {
+            struct MemChunk* newChunk;
+            struct MemChunk* prevChunk = (struct MemChunk*)&memHeader->mh_First;
+
+            while ((currChunk = prevChunk->mc_Next) != NULL)
+            {
+                if (currChunk->mc_Bytes == byteSize)
+                {
+                    prevChunk->mc_Next = currChunk->mc_Next;
+                    break;
+                }
+                else if (currChunk->mc_Bytes > byteSize)
+                {
+                    newChunk = (struct MemChunk*)((ULONG)currChunk + byteSize);
+                    newChunk->mc_Next = currChunk->mc_Next;
+                    newChunk->mc_Bytes = currChunk->mc_Bytes - byteSize;
+                    prevChunk->mc_Next = newChunk;
+                    break;
+                }
+                prevChunk = currChunk;
+            }
+
+            if (currChunk)
+            {
+                memHeader->mh_Free -= byteSize;
+
+                UBYTE* buffer = (APTR)currChunk;
+                for (ULONG i=0; i < byteSize; i++)
+                {
+                    buffer[i] = 0;
+                }
+            }
+        }
+    }
+
+    return (APTR)currChunk;
+}
+
+/********************************************************************************************
+*
+*        VOID DeallocatePPC(struct Library*, struct MemHeader*, APTR, ULONG)
+*
+*********************************************************************************************/
+
+void DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR memoryBlock, ULONG byteSize)
+{
+    if (byteSize)
+    {
+        ULONG testSize = (((ULONG)memoryBlock) - ((ULONG)(memoryBlock) & -32));
+        struct MemChunk* testChunk = (struct MemChunk*)((ULONG)(memoryBlock) & -32);
+        ULONG freeSize = testSize + byteSize + 31;
+
+        if (freeSize &= -32)
+        {
+            /*
+                * F7: THE FREED BLOCK JOINS THE FREE CHUNK BELOW IT WHEREVER IT
+                * LIES. The walk stops at the last free chunk below the block; a
+                * chunk at the block itself is a double free, one reaching into
+                * it an overlap, and one ending at it is joined. As 17.13b
+                * (ppcfunctions.p:7123-7153). Before, that test ran only when a
+                * free chunk lay above the block: one freed above the last free
+                * chunk was linked with no join and no overlap test. testChunk
+                * is the 32-aligned start (above), which a second declaration
+                * here used to hide.
+                */
+            struct MemChunk* currChunk = (struct MemChunk*)&memHeader->mh_First;
+
+            while ((currChunk->mc_Next) && (currChunk->mc_Next < testChunk))
+            {
+                currChunk = currChunk->mc_Next;
+            }
+            if (currChunk->mc_Next == testChunk)
+            {
+                HaltError(ERR_EMEM);
+            }
+
+            if ((currChunk != (struct MemChunk*)&memHeader->mh_First) && ((ULONG)testChunk <= currChunk->mc_Bytes + (ULONG)currChunk))
+            {
+                if ((ULONG)testChunk < currChunk->mc_Bytes + (ULONG)currChunk)
+                {
+                    HaltError(ERR_EMEM);
+                }
+                currChunk->mc_Bytes += freeSize;
+                testChunk = currChunk;
+            }
+            else
+            {
+                testChunk->mc_Next = currChunk->mc_Next;
+                currChunk->mc_Next = testChunk;
+                testChunk->mc_Bytes = freeSize;
+            }
+
+            struct MemChunk* nextChunk = testChunk->mc_Next;
+
+            if (nextChunk)
+            {
+                if ((ULONG)nextChunk < (ULONG)(testChunk) + testChunk->mc_Bytes)
+                {
+                    HaltError(ERR_EMEM);
+                }
+                else if ((ULONG)nextChunk == (ULONG)(testChunk) + testChunk->mc_Bytes)
+                {
+                    testChunk->mc_Next = nextChunk->mc_Next;
+                    testChunk->mc_Bytes = nextChunk->mc_Bytes + testChunk->mc_Bytes;
+                }
+            }
+            memHeader->mh_Free += freeSize;
+        }
+    }
+    return;
+}
+
+void ForbidPPC(struct PrivatePPCBase* PowerPCBase)
+{
+    PowerPCBase->pp_FlagForbid = 1;
+}
+
+void PermitPPC(struct PrivatePPCBase* PowerPCBase)
+{
+    PowerPCBase->pp_FlagForbid = 0;
+}
+
+void MergeIntMsgs(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port)
+{
+    struct List* intList = &port->mp_IntMsg;
+
+    if (intList->lh_TailPred == (struct Node*)intList)
+    {
+        return;
+    }
+
+    while (1)
+    {
+        ForbidPPC(PowerPCBase);
+        if (!(*((volatile UBYTE*)&PowerPCBase->pp_FlagPortInUse)))
+        {
+            PowerPCBase->pp_CurrentPort   = port;
+            PowerPCBase->pp_FlagPortInUse = -1;
+            PermitPPC(PowerPCBase);
+            break;
+        }
+        PermitPPC(PowerPCBase);
+        while (*((volatile UBYTE*)&PowerPCBase->pp_FlagPortInUse));
+    }
+
+    CauseDECInterrupt(PowerPCBase);
+
+    while (*((volatile UBYTE*)&PowerPCBase->pp_FlagPortInUse));
 }

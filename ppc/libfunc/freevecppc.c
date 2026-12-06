@@ -3,15 +3,32 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
+#include <powerpc/powerpc_protos.h>
+#include <powerpc/memoryPPC.h>
 #pragma pack(pop)
 
 #include "../support.h"
 #include "../../src/powerpc.h"
+#include "../../src/constants.h"
 
 #define DFUNC(x) x
 
-LONG L_FreeVecPPC(struct PPCBase*, APTR memblock)
+LONG L_FreeVecPPC(struct PrivatePPCBase* PowerPCBase, APTR memblock)
 {
-    DFUNC(kprintf("[PPC] powerpc.library/FreeVecPPC(%08x) NOT IMPLEMENTED!\n", memblock));
-    while(1);
+    DFUNC(kprintf("[PPC] powerpc.library/FreeVecPPC(%08x)\n", memblock));
+    
+    if (memblock)
+    {
+        ULONG* myMemblock = memblock;
+        if (myMemblock[-4] != MAGIC_COOKIE)
+        {
+            HaltError(ERR_ECOR);
+        }
+        else
+        {
+            FreePooledPPC((APTR)myMemblock[-2], (APTR)myMemblock[-3], myMemblock[-1]);
+        }
+    }
+
+    return MEMERR_SUCCESS;
 }

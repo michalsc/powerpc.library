@@ -3,6 +3,7 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
+#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include "../support.h"
@@ -10,8 +11,18 @@
 
 #define DFUNC(x) x
 
-void L_EndSnoopTask(struct PPCBase*, ULONG id)
+void L_EndSnoopTask(struct PrivatePPCBase* PowerPCBase, ULONG id)
 {
-    DFUNC(kprintf("[PPC] powerpc.library/EndSnoopTask(%08x) NOT IMPLEMENTED!\n", id));
-    while(1);
+    DFUNC(kprintf("[PPC] powerpc.library/EndSnoopTask(%08x)\n", id));
+    
+    if (id)
+    {
+        ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+
+        RemovePPC((struct Node*)id);
+
+        ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+
+        FreeVec68K(PowerPCBase, (APTR)id);
+    }
 }
