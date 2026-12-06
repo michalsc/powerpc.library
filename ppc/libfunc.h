@@ -66,5 +66,7 @@ LONG L_AttemptSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSema
 LONG L_AddSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 void L_RemSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 struct Message* L_GetMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
+void L_PutMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port, struct Message* message);
+void L_ReplyMsgPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message);
 
 #endif /* __LIBFUNC_H */
