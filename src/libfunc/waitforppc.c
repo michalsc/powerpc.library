@@ -20,7 +20,7 @@ LONG L_WaitForPPC(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivateP
     struct ExecBase* SysBase            = PowerPCBase->pp_Public.PPC_SysLib;
     struct Task* thisTask               = SysBase->ThisTask;
 
-    DFUNC(bug("[PPC] powerpc.library/WaitForPPC(%08x)\n", (ULONG)PPStruct));
+    DFUNC(bug("[PPC] powerpc.library/WaitForPPC(%08lx)\n", (ULONG)PPStruct));
 
     ULONG Signals;
 

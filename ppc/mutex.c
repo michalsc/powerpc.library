@@ -15,7 +15,7 @@ void LockMutexPPC(volatile ULONG *mutex)
         while (__atomic_load_n(mutex, __ATOMIC_RELAXED) != 0)
             ;
 
-        int32_t expected = 0;
+        ULONG expected = 0;
         if (__atomic_compare_exchange_n(mutex, &expected, -1,
                                         true,              /* weak: a lost reservation just re-spins */
                                         __ATOMIC_ACQUIRE,  /* isync on success */

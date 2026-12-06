@@ -12,7 +12,7 @@ void L_SetCache68K(REGARG(ULONG cacheflags, "d0"), REGARG(APTR start, "a0"), REG
 {
     struct ExecBase* SysBase = PowerPCBase->PPC_SysLib;
 
-    DFUNC(bug("[PPC] powerpc.library/SetCache68K(%08x, %08x, %08x)\n", cacheflags, (ULONG)start, length));
+    DFUNC(bug("[PPC] powerpc.library/SetCache68K(%08lx, %08lx, %08lx)\n", cacheflags, (ULONG)start, length));
 
     switch (cacheflags)
     {

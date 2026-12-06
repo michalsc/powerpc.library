@@ -13,7 +13,7 @@ void L_PowerDebugMode(REGARG(ULONG debuglevel, "d0"), REGARG(struct PrivatePPCBa
 {
     struct PPCArgs pa;
 
-    DFUNC(bug("[PPC] powerpc.library/PowerDebugMode(%08x)\n", debuglevel));
+    DFUNC(bug("[PPC] powerpc.library/PowerDebugMode(%08lx)\n", debuglevel));
 
     if (debuglevel > 3)
     {

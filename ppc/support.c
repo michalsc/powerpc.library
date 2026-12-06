@@ -1,3 +1,8 @@
+#pragma pack(push,2)
+#include <exec/types.h>
+#include <exec/memory.h>
+#pragma pack(pop)
+
 #include <stdlib.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -107,8 +112,7 @@ int int_strlen(char *buf)
     return len;
 }
 
-
-void int_itoa(char *buf, char base, uintptr_t value, char zero_pad, int precision, int size_mod, char big, int alternate_form, int neg, char sign)
+static void int_itoa(char *buf, char base, uintptr_t value, char zero_pad, int precision, int size_mod, char big, int alternate_form, int neg, char sign)
 {
     int length = 0;
 
@@ -176,13 +180,148 @@ void int_itoa(char *buf, char base, uintptr_t value, char zero_pad, int precisio
     buf[length] = 0;
 }
 
+
+#define LOG2_10 3.321928094887362
+
+static double pow10_tab[] = {
+    1e00, 1e01, 1e02, 1e03, 1e04, 1e05, 1e06, 1e07, 1e08,
+    1e09, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17,
+    1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1e24, 1e25, 1e26, 
+    1e27, 1e28, 1e29, 1e30, 1e31
+};
+
+static double pow10_32tab[] = {
+    1e00, 1e32, 1e64, 1e96, 1e128, 1e160, 1e192, 1e224, 1e256, 1e288
+};
+
+static double pow10_neg32tab[] = {
+    1e-00, 1e-32, 1e-64, 1e-96, 1e-128, 1e-160, 1e-192, 1e-224, 1e-256, 1e-288, 1e-320,
+};
+
+double my_pow10(int exp)
+{
+    if (exp >= 0 && exp < 308) {
+        return (pow10_tab[exp % 32] * pow10_32tab[exp / 32]);
+    } else if (exp >= -323 && exp < 0) {
+        return (pow10_neg32tab[-exp/32] / pow10_tab[(-exp) % 32]);
+    }
+    else return 0;
+}
+
+asm(".globl HaltError   \n"
+"HaltError:     mr 0, 3 \n"
+"               .long 0 \n"
+);
+
+int my_log10(double v)
+{
+    const int maxp = 308;
+    const int minp = -323;
+    int min = minp;
+    int max = maxp; 
+    int mid = (max + min) / 2;
+    
+    do {
+        double p = my_pow10(mid);
+        
+        /* If 10^mid == v then return mid */
+        if (v == p) return mid;
+        else
+        {
+            /* If p > v then select lower half */
+            if (p > v)
+            {
+                max = mid;
+            }
+            /* Otherwise select upper half */
+            else
+            {
+                min = mid;
+            }
+            mid = (max + min) / 2;
+        } 
+    } while ((max - min) > 1);
+
+    return mid;
+}
+
+static void int_ftoa(char *buf, double value)
+{
+    int exp = 0;
+    char c;
+
+    union {
+        uint64_t u64;
+        double d;
+    } u;
+
+    u.d = value;
+
+    if ((u.u64 & 0x7ff0000000000000ULL) == 0x7ff0000000000000 && (u.u64 & 0x000fffffffffffff) != 0)
+    {
+        *buf++ = 'N';
+        *buf++ = 'a';
+        *buf++ = 'N';
+        *buf++ = 0;
+        return;
+    }
+
+    if ((u.u64 & 0x7fffffffffffffffULL) == 0x7ff0000000000000)
+    {
+        if (u.u64 & 0x8000000000000000)
+            *buf++ = '-';
+        else
+            *buf++ = ' ';
+        *buf++ = 'I';
+        *buf++ = 'n';
+        *buf++ = 'f';
+        *buf++ = 0;
+        return;
+    }
+
+    if (value < 0)
+    {
+        *buf++ = '-';
+        value = -value;
+    }
+
+    if (value == 0.0) {
+        exp = 0;
+        value = 0;
+    }
+    else
+    {
+        exp = my_log10(value);
+        value /= my_pow10(exp);
+    }
+
+    c = (int)value;
+    *buf++ = '0' + c;
+    *buf++ = '.';
+
+    for(int i=0; i < 5; i++)
+    {
+        value = (value - c) * 10;
+        c = (int)value;
+        *buf++ = '0' + c;
+    }
+    
+    *buf++ = 'E';
+    if (exp < 0)
+    {
+        *buf++ = '-';
+        exp = -exp;
+    }
+    int_itoa(buf, 10, exp, 0, 0, 0, 0, 0, 0, 0);
+}
+
 void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format, va_list args)
 {
     char tmpbuf[32];
+    char c;
 
-    while(*format)
+    do
     {
-        char c;
         char alternate_form = 0;
         int size_mod = 0;
         int length_mod = 0;
@@ -259,9 +398,8 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                 if (c == 'l')
                 {
                     c = *format++;
-                    length_mod = 8;
                 }
-                else length_mod = 4;
+                length_mod = 8;
             }
             else if (c == 'j')
             {
@@ -285,6 +423,25 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
 
                 case '%':
                     putc_f(putc_data, '%');
+                    break;
+
+                case 'f':
+                    int_ftoa(tmpbuf, va_arg(args, double));
+                    str = tmpbuf;
+                    size_mod -= int_strlen(str);
+                    while (*str) {
+                        putc_f(putc_data, *str++);
+                    }
+                    break;
+
+                case 'p':
+                    value = va_arg(args, uintptr_t);
+                    int_itoa(tmpbuf, 16, value, 1, 2*sizeof(uintptr_t), 2*sizeof(uintptr_t), big, 1, 0, sign);
+                    str = tmpbuf;
+                    size_mod -= int_strlen(str);
+                    while (*str) {
+                        putc_f(putc_data, *str++);
+                    }
                     break;
 
                 case 'X':
@@ -314,13 +471,12 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
-                    do {
-                        putc_f(putc_data, *str);
-                    } while(*str++);
+                    while(*str) {
+                        putc_f(putc_data, *str++);
+                    }
                     if (leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
-
                     break;
 
                 case 'u':
@@ -347,9 +503,9 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
-                    do {
-                        putc_f(putc_data, *str);
-                    } while(*str++);
+                    while(*str) {
+                        putc_f(putc_data, *str++);
+                    }
                     if (leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -383,9 +539,9 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
-                    do {
-                        putc_f(putc_data, *str);
-                    } while(*str++);
+                    while(*str) {
+                        putc_f(putc_data, *str++);
+                    }
                     if (leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -415,9 +571,9 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
-                    do {
-                        putc_f(putc_data, *str);
-                    } while(*str++);
+                    while(*str) {
+                        putc_f(putc_data, *str++);
+                    }
                     if (leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -435,7 +591,10 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                                 break;
                             else
                                 putc_f(putc_data, *str);
+                            size_mod--;
                         } while(*str++ && --precision);
+                        while (size_mod-- > 0)
+                            putc_f(putc_data, ' ');
                     }
                     break;
 
@@ -444,7 +603,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     break;
             }
         }
-    }
+    } while(c != 0);
 }
 
 struct PutCharData {
@@ -456,7 +615,7 @@ void putByte(void *vdata, char c)
 {
     struct PutCharData *data = (struct PutCharData*)vdata;
     data->buffer[data->position++] = c;
-    if (data == 0 || data->position == sizeof(data->buffer)) {
+    if (c == 0 || data->position == sizeof(data->buffer)) {
         *(char**)0xbfff04 = data->buffer;
         data->position = 0;
     }
@@ -465,21 +624,12 @@ void putByte(void *vdata, char c)
 void kprintf(const char * format, ...)
 {
     struct PutCharData data;
-    va_list v;
     data.position = 0;
+    va_list v;
     va_start(v, format);
     vkprintf_pc(putByte, &data, format, v);
     va_end(v);
 }
-
-
-void FreeVec68K(struct PPCBase* PowerPCBase, APTR memBlock)
-{
-    Run68KLowLevel((ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
-
-    return;
-}
-
 
 void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase)
 {
@@ -493,6 +643,23 @@ void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase)
     }
 
     return;
+}
+
+APTR AllocVec68K(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags)
+{
+    APTR memBlock = NULL;
+
+    if (size)
+    {
+        flags = (flags & ~MEMF_CHIP);
+        memBlock = (APTR)Run68KLowLevel((ULONG)PowerPCBase, _LVOAllocVec32, 0, 0, size, flags);
+    }
+    return memBlock;
+}
+
+void FreeVec68K(struct PrivatePPCBase* PowerPCBase, APTR memBlock)
+{
+    Run68KLowLevel((ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
 }
 
 ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal)
@@ -531,4 +698,48 @@ ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask,
     while (*((volatile ULONG*)&PowerPCBase->pp_TaskExcept));
 
     return signal;
+}
+
+
+void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
+{
+    FreeMsgFramePPC(PowerPCBase, myFrame);
+
+    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+
+    struct SnoopData* currSnoop = (struct SnoopData*)PowerPCBase->pp_Snoop.mlh_Head;
+    struct SnoopData* nextSnoop;
+
+    struct TaskPPC* PPCtask = PowerPCBase->pp_ThisPPCProc;
+
+    while ((nextSnoop = (struct SnoopData*)currSnoop->sd_Node.ln_Succ))
+    {
+        if (currSnoop->sd_Type == SNOOP_EXIT)
+        {
+            /*ULONG tempR2 = getR2();
+            ULONG (*runSnoop)(__reg("r2") ULONG, __reg("r3") struct TaskPPC*) = currSnoop->sd_Code;
+            runSnoop(currSnoop->sd_Data, PPCtask);
+            storeR2(tempR2);
+            */
+        }
+        currSnoop = nextSnoop;
+    }
+
+    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+
+    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
+
+    if (PPCtask->tp_TaskPtr)
+    {
+        RemovePPC((struct Node*)PPCtask->tp_TaskPtr);
+    }
+
+    PowerPCBase->pp_NumAllTasks -= 1;
+
+    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
+
+    PPCtask->tp_Task.tc_State = TS_REMOVED;
+    PowerPCBase->pp_FlagReschedule = -1;
+    CauseDECInterrupt(PowerPCBase);
+    TaskHalt();
 }

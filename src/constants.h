@@ -247,7 +247,7 @@
 #define ID_MPC834X              0x8083
 #define ID_MPC831X              0x8085
 
-#define MEMF_PPC                (1L<<13)
+//#define MEMF_PPC                (1L<<13)
 #define MMUF_BAT                (1L<<1)
 #define MEM_GAP                 0x410000
 #define TF_PPC                  (1<<2)

@@ -34,7 +34,7 @@ LONG L_RunPPC_(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCB
     UWORD  cmndSize;
     STRPTR cmndName;
 
-    DFUNC(bug("[PPC] powerpc.library/RunPPC(%08x)\n", (ULONG)PPStruct));
+    DFUNC(bug("[PPC] powerpc.library/RunPPC(%08lx)\n", (ULONG)PPStruct));
 
     if (thisTask->tc_Node.ln_Type != NT_PROCESS)
     {
@@ -59,7 +59,7 @@ LONG L_RunPPC_(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCB
         {
             return (PPERR_MISCERR);
         }
-        if (!(stackPP = AllocVec32(PPStruct->PP_StackSize, MEMF_PUBLIC|MEMF_PPC|MEMF_REVERSE)))
+        if (!(stackPP = AllocVec32(PPStruct->PP_StackSize, MEMF_PUBLIC|MEMF_REVERSE)))
         {
             return (PPERR_MISCERR);
         }
@@ -98,7 +98,7 @@ LONG L_RunPPC_(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCB
 
         stackSize = ((((ULONG)(thisTask->tc_SPUpper) - (ULONG)(thisTask->tc_SPLower)) | 0x80000) & -128);
 
-        if (!(stackMem = (ULONG)AllocVec32((stackSize + 2048), MEMF_PUBLIC | MEMF_PPC | MEMF_REVERSE)))
+        if (!(stackMem = (ULONG)AllocVec32((stackSize + 2048), MEMF_PUBLIC | MEMF_REVERSE)))
         {
             DeleteMsgPort(myMirror->mt_Port);
             FreeVec(myMirror);

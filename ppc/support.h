@@ -123,6 +123,15 @@ void FreeMutexPPC(volatile ULONG *mutex);
 void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase);
 ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal);
 void InsertOnPri(struct PrivatePPCBase* PowerPCBase, struct List* list, struct TaskPPC* myTask);
+APTR AllocVec68K(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags);
+void FreeVec68K(struct PrivatePPCBase* PowerPCBase, APTR memBlock);
+void  HaltError(ULONG);
+void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame);
+static inline void __attribute__((noreturn)) TaskHalt(void)
+{
+    asm volatile("\n1: b 1b");
+    __builtin_unreachable();
+}
 
 #define _LVOAllocVec32      -54
 #define _LVOFreeVec32       -60

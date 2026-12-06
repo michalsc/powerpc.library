@@ -13,7 +13,7 @@ APTR L_AllocVec32(REGARG(ULONG bytesize, "d0"), REGARG(ULONG attributes, "d1"), 
     struct ExecBase *SysBase;
     APTR buffer, alignedbuffer;
 
-    DFUNC(bug("[PPC] powerpc.library/AllocVec32(%08x, %08x)\n", bytesize, attributes));
+    DFUNC(bug("[PPC] powerpc.library/AllocVec32(%08lx, %08lx)\n", bytesize, attributes));
 
     if (PPCBase) SysBase = PPCBase->pp_Public.PPC_SysLib;
     else SysBase = *(struct ExecBase**)4UL;

@@ -7,6 +7,7 @@
 
 #include <proto/exec.h>
 #include <proto/dos.h>
+#include <proto/powerpc.h>
 
 #include "powerpc.h"
 #include "powerpc_private.h"
@@ -148,6 +149,60 @@ void MirrorTask(void)
     }
 }
 
+static const ULONG code[] __attribute__((aligned(4)))= {
+    0x3c60dead, 0x6063beef, 0x4e800020
+};
+
+static const ULONG code2[] __attribute__((aligned(4)))= {
+    0x3c60cafe, 0x6063babe, 0x4e800020
+};
+
+void powerpc_test()
+{
+    struct ExecBase* SysBase = *(struct ExecBase **)4UL;
+    struct Task* myTask = FindTask(NULL);
+    struct Process* myProc = (struct Process*)myTask;
+    struct Library *DOSBase = OpenLibrary("dos.library", 0);
+    struct Library *PowerPCBase = OpenLibrary("powerpc.library", 0);
+
+    bug("[PPC.m68k] powerpc_test() running in %s\n", (ULONG)myProc->pr_Task.tc_Node.ln_Name);
+    bug("[PPC.m68k] powerpc_test() PowerPCBase at %08lx\n", (ULONG)PowerPCBase);
+    bug("[PPC.m68k] powerpc_test() waiting for SIGBREAKF_CTRL_F\n");
+
+    struct PPCArgs ppc;
+
+    ppc.PP_Code = (APTR)code;
+    ppc.PP_Offset = 0;
+    ppc.PP_Flags = 0;
+    ppc.PP_Stack = NULL;
+    ppc.PP_StackSize = 0;
+    bug("[PPC.m68k] powerpc_test() calling RunPPC()\n");
+    ULONG retval = RunPPC(&ppc);
+    bug("[PPC.m68k] powerpc_test() RunPPC() returned %lx\n", retval);
+    for (int i=0; i < 15; i++)
+    {
+        bug("[PPC.m68k] powerpc_test() ppc.PP_Regs[%ld] = %08lx\n", i, (ULONG)ppc.PP_Regs[i]);
+    }
+
+    ppc.PP_Code = (APTR)code2;
+    ppc.PP_Offset = 0;
+    ppc.PP_Flags = 0;
+    ppc.PP_Stack = NULL;
+    ppc.PP_StackSize = 0;
+    bug("[PPC.m68k] powerpc_test() calling RunPPC()\n");
+    retval = RunPPC(&ppc);
+    bug("[PPC.m68k] powerpc_test() RunPPC() returned %lx\n", retval);
+    for (int i=0; i < 15; i++)
+    {
+        bug("[PPC.m68k] powerpc_test() ppc.PP_Regs[%ld] = %08lx\n", i, (ULONG)ppc.PP_Regs[i]);
+    }
+    while(1)
+    {
+        Wait(SIGBREAKF_CTRL_F);
+        bug("[PPC.m68k] powerpc_test() received SIGBREAKF_CTRL_F\n");
+    }
+}
+
 void powerpc_proc()
 {
     struct ExecBase *SysBase = *(struct ExecBase **)4UL;
@@ -220,6 +275,18 @@ void powerpc_proc()
     bug("[PPC.m68k] Interrupt received\n");
 
     bug("[PPC.m68k] Entering main loop\n");
+
+    static const char *name = "test";
+    const struct TagItem tags[] = {
+        { NP_Entry,     (ULONG)powerpc_test },
+        { NP_Priority,  5 },
+        { NP_Name,      (ULONG)name },
+        { NP_WindowPtr, -1 },
+        { NP_StackSize,  0x20000 },
+        { TAG_DONE,     0UL },
+    };
+
+    CreateNewProc(tags);
 
     while(1)
     {

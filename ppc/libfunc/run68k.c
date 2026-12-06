@@ -15,10 +15,11 @@
 
 #define DFUNC(x) x
 
-LONG L_Run68K(struct PrivatePPCBase *PowerPCBase, struct PPCArgs* PPStruct)
+LONG L_Run68K(struct PPCBase *, struct PPCArgs* PPStruct)
 {
-    DFUNC(kprintf("[PPC] powerpc.library/Run68K(%08x)\n", PPStruct));
-
+    DFUNC(kprintf("[PPC] powerpc.library/Run68K(%08x) NOT IMPLEMENTED!\n", PPStruct));
+    while(1);
+#if 0
     if (PPStruct->PP_Offset)
     {
         if ((PPStruct->PP_Code) && (PPStruct->PP_Code == PowerPCBase->pp_UtilityBase) && (PPStruct->PP_Offset == _LVOStricmp))
@@ -100,4 +101,5 @@ LONG L_Run68K(struct PrivatePPCBase *PowerPCBase, struct PPCArgs* PPStruct)
     printDebug(PowerPCBase, (struct DebugArgs*)&args);
 
     return PPERR_SUCCESS;
+#endif
 }

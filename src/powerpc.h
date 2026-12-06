@@ -68,6 +68,7 @@ struct PrivatePPCBase {
     LONG                pp_LowActivityPri;
     ULONG               pp_IdSysTasks;
     ULONG               pp_IdUsrTasks;
+    volatile ULONG      pp_Mutex;
 
     UBYTE               pp_FlagReschedule;      //read by CPUStats
     UBYTE               pp_FlagForbid;
@@ -76,20 +77,19 @@ struct PrivatePPCBase {
     UBYTE               pp_BusyCounter;
 
     volatile UBYTE      pp_ExternalInt;
+    volatile UBYTE      pp_ExceptionMode;
+    
     ULONG               pp_NumAllTasks;
     ULONG               pp_StartTBL;
     ULONG               pp_CurrentTBL;
     ULONG               pp_SystemLoad;
     ULONG               pp_CPULoad;
 
-    volatile ULONG      pp_Mutex;
-
     /* Placeholder for NULL-Task context */
     APTR                pp_iFrame;
     ULONG               pp_pvr;
 
     struct MsgPortPPC*  pp_CurrentPort;
-    volatile UBYTE      pp_ExceptionMode;
 
     LONG                pp_LowActivityPriOffset;
     ULONG               pp_BusClock;

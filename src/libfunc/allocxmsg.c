@@ -14,7 +14,7 @@ struct Message* L_AllocXMsg(REGARG(ULONG bodysize, "d0"), REGARG(struct MsgPort*
 {
     struct Message* myXMsg;
 
-    DFUNC(bug("[PPC] powerpc.library/AllocXMsg(%08x, %08x)\n", bodysize, (ULONG)replyport));
+    DFUNC(bug("[PPC] powerpc.library/AllocXMsg(%08lx, %08lx)\n", bodysize, (ULONG)replyport));
 
     /*
      * F8 (REVIEW-LIB.md): THE HEADER IS PART OF THE MESSAGE. This added 31 to the

@@ -14,7 +14,7 @@
 
 void L_FreeXMsg(REGARG(struct Message * myXMsg, "a0"), REGARG(struct PrivatePPCBase *PowerPCBase, "a6"))
 {
-    DFUNC(bug("[PPC] powerpc.library/FreeXMsg(%08x)\n", (ULONG)myXMsg));
+    DFUNC(bug("[PPC] powerpc.library/FreeXMsg(%08lx)\n", (ULONG)myXMsg));
 
     /*
      * F6: A PPC XMsg GOES TO THE PPC. AllocXMsgPPC's block is pooled PPC

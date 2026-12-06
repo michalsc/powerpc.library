@@ -37,7 +37,7 @@ ULONG L_Run68KLowLevel(struct PPCBase* PowerPCBase, ULONG Code, LONG Offset,
 
     SendMsgFramePPC(PowerPCBasePrv, myFrame);
 
-    //ULONG result = WaitFor68K((struct PPCArgs*)&myFrame->mf_PPCArgs);
+    ULONG result = WaitFor68K((struct PPCArgs*)&myFrame->mf_PPCArgs);
 
-    return 0; //result;
+    return result;
 }

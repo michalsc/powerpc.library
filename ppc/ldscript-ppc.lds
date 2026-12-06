@@ -28,7 +28,7 @@ SECTIONS
 
     .trailer :
     {
-        . = ALIGN(0x1000) - 4;
+        . = ALIGN(0x10000) - 4;
         LONG(-1)
     } > ROM = -1
 

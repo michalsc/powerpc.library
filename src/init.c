@@ -326,6 +326,10 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
 
         PPCBase->pp_Public.PPC_SysLib = SysBase;
 
+        PPCBase->pp_MirrorList.mlh_Head     = (struct MinNode*)&PPCBase->pp_MirrorList.mlh_Tail;
+        PPCBase->pp_MirrorList.mlh_TailPred = (struct MinNode*)&PPCBase->pp_MirrorList.mlh_Head;
+
+
         struct Interrupt * inter = AllocMem(sizeof(struct Interrupt), MEMF_CLEAR);
         inter->is_Data = PPCBase;
         inter->is_Code = trampoline;

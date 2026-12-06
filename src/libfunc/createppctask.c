@@ -13,7 +13,7 @@ struct TaskPPC* L_CreatePPCTask(REGARG(struct TagItem* TagItems, "a0"), REGARG(s
 {
     struct PPCArgs pa;
 
-    DFUNC(bug("[PPC] powerpc.library/CreatePPCTask(%08x)\n", (ULONG)TagItems));
+    DFUNC(bug("[PPC] powerpc.library/CreatePPCTask(%08lx)\n", (ULONG)TagItems));
 
     pa.PP_Code      = PowerPCBase;
     pa.PP_Offset    = _LVOCreateTaskPPC;

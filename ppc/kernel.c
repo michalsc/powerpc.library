@@ -76,11 +76,11 @@ void initSema(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* Sem
 {
     NewListPPC((struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue);
     struct LibSema* libSema = (struct LibSema*)SemaphorePPC;
-	SemaphorePPC->ssppc_SS.ss_Owner = 0;
-	SemaphorePPC->ssppc_SS.ss_NestCount = 0;
-	SemaphorePPC->ssppc_SS.ss_QueueCount = -1;
+    SemaphorePPC->ssppc_SS.ss_Owner = 0;
+    SemaphorePPC->ssppc_SS.ss_NestCount = 0;
+    SemaphorePPC->ssppc_SS.ss_QueueCount = -1;
     SemaphorePPC->ssppc_reserved = (APTR)&libSema->ls_Reserved;
-                                             
+
     return;
 }
 
@@ -388,8 +388,11 @@ void HandleMsgs(struct PrivatePPCBase* PowerPCBase)
 {
     struct MsgFrame* currMsg = (struct MsgFrame*)PowerPCBase->pp_MsgQueue.mlh_Head;
     struct MsgFrame* nxtMsg;
+    kprintf("[PPC] Handling messages in queue, currMsg: %08x, nextMsg: %08x\n", currMsg, currMsg->mf_Message.mn_Node.ln_Succ);
     while ((nxtMsg = (struct MsgFrame*)currMsg->mf_Message.mn_Node.ln_Succ) != NULL)
     {
+        kprintf("[PPC] Handling msgFrame %08x with identifier %08x\n", currMsg, currMsg->mf_Identifier);
+
         switch (currMsg->mf_Identifier)
         {
             case ID_TPPC:
@@ -1312,18 +1315,6 @@ void DispatchPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     ULONG* EndofStack = (APTR)newFrame->if_Context.ec_GPR[1];
     EndofStack[0] = 0; //Clear end of stack chain for SwapStack
 
-    #if 0
-    CopyMemPPC(&PowerPCBase->pp_SystemBATs, &newFrame->if_BATs, sizeof(struct BATArray) * 4);
-    CopyMemPPC(&PowerPCBase->pp_SystemBATs, newTask->nt_Task.pt_Task.tp_BATStorage, sizeof(struct BATArray) * 4);
-    
-
-    for (int i = 0; i < 16; i++)
-    {
-        newFrame->if_Segments[i] = PowerPCBase->pp_SystemSegs[i];
-    }
-    newFrame->if_SDR1 = 0;                  /* the library's table, kernel.s exit */
-    #endif
-
     return;
 }
 
@@ -1649,19 +1640,24 @@ void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
         {
             struct MsgFrame* msgFrame;
 
+            kprintf("[PPC] VEC_EXTERNAL: %08x\n", iframe->if_Context.ec_UPC.ec_SRR0);
+
             while ((msgFrame = KGetMsgFramePPC(PowerPCBase)) != NULL)
             {
+                kprintf("[PPC] Adding msgFrame %08x to queue\n", msgFrame);
                 AddTailPPC((struct List*)&PowerPCBase->pp_MsgQueue, (struct Node*)msgFrame);
             }
 
             CPUStats(PowerPCBase);
 
+            #if 0
             ULONG currAddress = iframe->if_Context.ec_UPC.ec_SRR0;
             if ((0xfff00000 <= currAddress) && (currAddress < 0xfffff000))
             {
                 PowerPCBase->pp_Quantum = 0x1000;
                 break;
             }
+            #endif
             
             if ((PowerPCBase->pp_Mutex) || (PowerPCBase->pp_FlagForbid))
             {

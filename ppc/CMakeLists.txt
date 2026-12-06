@@ -20,7 +20,18 @@ add_executable(ppc_rom
   mutex.c
   scheduler.c
 
-  #libfunc/run68k.c
+  libfunc/run68k.c
+  libfunc/waitfor68k.c
+  libfunc/allocvecppc.c
+  libfunc/freevecppc.c
+  libfunc/getsystimeppc.c
+  libfunc/snooptask.c
+  libfunc/endsnooptask.c
+  libfunc/freeallmem.c
+  libfunc/allocpooledppc.c
+  libfunc/freepooledppc.c
+  libfunc/createpoolppc.c
+  libfunc/deletepoolppc.c
   libfunc/allocsignalppc.c
   libfunc/freesignalppc.c
   libfunc/setsignalppc.c
@@ -50,6 +61,16 @@ add_executable(ppc_rom
   libfunc/super.c
   libfunc/user.c
   libfunc/causeinterrupt.c
+  libfunc/starttask.c
+  libfunc/waitppc.c
+  libfunc/initsemaphoreppc.c
+  libfunc/obtainsemaphoreppc.c
+  libfunc/findsemaphoreppc.c
+  libfunc/releasesemaphoreppc.c
+  libfunc/freesemaphoreppc.c
+  libfunc/attemptsemaphoreppc.c
+  libfunc/addsemaphoreppc.c
+  libfunc/remsemaphoreppc.c
 )
 
 get_verstring(VERSTRING)
