@@ -1,7 +1,6 @@
 #pragma pack(push,2)
 #include <exec/types.h>
 #include <exec/memory.h>
-#include <powerpc/powerpc_protos.h>
 #include <powerpc/portsPPC.h>
 #pragma pack(pop)
 
@@ -10,80 +9,10 @@
 #include <stdint.h>
 
 #include "support.h"
+#include "libfunc.h"
 
 #include "../src/powerpc.h"
 #include "../src/constants.h"
-
-static inline __attribute__((always_inline)) uint64_t BE64(uint64_t x)
-{
-    return x;
-}
-
-static inline __attribute__((always_inline)) uint64_t LE64(uint64_t x)
-{
-    return __builtin_bswap64(x);
-}
-
-static inline __attribute__((always_inline)) uint32_t BE32(uint32_t x)
-{
-    return x;
-}
-
-static inline __attribute__((always_inline)) uint32_t LE32(uint32_t x)
-{
-    return __builtin_bswap32(x);
-}
-
-static inline __attribute__((always_inline)) uint16_t BE16(uint16_t x)
-{
-    return x;
-}
-
-static inline __attribute__((always_inline)) uint16_t LE16(uint16_t x)
-{
-    return __builtin_bswap16(x);
-}
-
-
-static inline uint32_t rd32le(uint32_t iobase) {
-    return LE32(*(volatile uint32_t *)(iobase));
-}
-
-static inline uint32_t rd32be(uint32_t iobase) {
-    return BE32(*(volatile uint32_t *)(iobase));
-}
-
-static inline uint16_t rd16le(uint32_t iobase) {
-    return LE16(*(volatile uint16_t *)(iobase));
-}
-
-static inline uint16_t rd16be(uint32_t iobase) {
-    return BE16(*(volatile uint16_t *)(iobase));
-}
-
-static inline uint8_t rd8(uint32_t iobase) {
-    return *(volatile uint8_t *)(iobase);
-}
-
-static inline void wr32le(uint32_t iobase, uint32_t value) {
-    *(volatile uint32_t *)(iobase) = LE32(value);
-}
-
-static inline void wr32be(uint32_t iobase, uint32_t value) {
-    *(volatile uint32_t *)(iobase) = BE32(value);
-}
-
-static inline void wr16le(uint32_t iobase, uint16_t value) {
-    *(volatile uint16_t *)(iobase) = LE16(value);
-}
-
-static inline void wr16be(uint32_t iobase, uint16_t value) {
-    *(volatile uint16_t *)(iobase) = BE16(value);
-}
-
-static inline void wr8(uint32_t iobase, uint8_t value) {
-    *(volatile uint8_t *)(iobase) = value;
-}
 
 typedef void (*putc_func)(void *data, char c);
 
@@ -635,10 +564,10 @@ void CauseDECInterrupt(struct PrivatePPCBase* PowerPCBase)
 {
     if (!(PowerPCBase->pp_ExceptionMode))
     {
-        ULONG key = Super();
+        ULONG key = L_Super(PowerPCBase);
         PowerPCBase->pp_ExceptionMode = -1;
         setDEC(30);
-        User(key);
+        L_User(PowerPCBase, key);
         while (PowerPCBase->pp_ExceptionMode);
     }
 
@@ -652,14 +581,14 @@ APTR AllocVec68K(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags)
     if (size)
     {
         flags = (flags & ~MEMF_CHIP);
-        memBlock = (APTR)Run68KLowLevel((ULONG)PowerPCBase, _LVOAllocVec32, 0, 0, size, flags);
+        memBlock = (APTR)L_Run68KLowLevel(PowerPCBase, (ULONG)PowerPCBase, _LVOAllocVec32, 0, 0, size, flags);
     }
     return memBlock;
 }
 
 void FreeVec68K(struct PrivatePPCBase* PowerPCBase, APTR memBlock)
 {
-    Run68KLowLevel((ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
+    L_Run68KLowLevel(PowerPCBase, (ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
 }
 
 ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal)
@@ -700,12 +629,11 @@ ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask,
     return signal;
 }
 
-
 void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 {
     FreeMsgFramePPC(PowerPCBase, myFrame);
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
     struct SnoopData* currSnoop = (struct SnoopData*)PowerPCBase->pp_Snoop.mlh_Head;
     struct SnoopData* nextSnoop;
@@ -721,25 +649,24 @@ void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
         currSnoop = nextSnoop;
     }
 
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
 
     if (PPCtask->tp_TaskPtr)
     {
-        RemovePPC((struct Node*)PPCtask->tp_TaskPtr);
+        L_RemovePPC(PowerPCBase, (struct Node*)PPCtask->tp_TaskPtr);
     }
 
     PowerPCBase->pp_NumAllTasks -= 1;
 
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);
 
     PPCtask->tp_Task.tc_State = TS_REMOVED;
     PowerPCBase->pp_FlagReschedule = -1;
     CauseDECInterrupt(PowerPCBase);
     TaskHalt();
 }
-
 
 APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byteSize)
 {
@@ -984,4 +911,203 @@ STRPTR CopyStr(APTR source, APTR dest)
     offset ++;
 
     return &myDest[offset];
+}
+
+
+ULONG getNum(struct RDFData* rdfData)
+{
+    ULONG result = 0;
+
+    while (1)
+    {
+        UBYTE myChar = rdfData->rd_FormatString[0];
+        rdfData->rd_FormatString += 1;
+        if ((myChar >= '0') && (myChar <= '9'))
+        {
+            result = result * 10;
+            myChar -= '0';
+            result = result + myChar;
+        }
+        else
+        {
+            rdfData->rd_FormatString -= 1;
+            break;
+        }
+    }
+    return result;
+}
+
+/********************************************************************************************/
+
+LONG AdjustParamInt(struct RDFData* rdfData)
+{
+    ULONG* mem = (ULONG*)rdfData->rd_DataStream;
+    LONG value = mem[0];
+    mem = (ULONG*)((ULONG)mem + 4);
+    rdfData->rd_DataStream = (APTR)mem;
+    return value;
+}
+
+/********************************************************************************************/
+
+LONG AdjustParam(struct RDFData* rdfData, ULONG flag)
+{
+    if (flag & RDFF_LONG)
+    {
+        return(AdjustParamInt(rdfData));
+    }
+    else
+    {
+        WORD value;
+        UWORD* mem = (UWORD*)rdfData->rd_DataStream;
+        value = mem[0];
+        mem = (UWORD*)((ULONG)mem + 2);
+        rdfData->rd_DataStream = (APTR)mem;
+        return (LONG)value;
+    }
+}
+
+/********************************************************************************************/
+
+static const ULONG _DecTable[] = {
+    0x3b9aca00, 0x05f5e100, 0x00989680, 0x000f4240, 0x000186a0,
+    0x00002710, 0x000003e8, 0x00000064, 0x0000000a, 0x00000000
+};
+
+void MakeDecimal(struct RDFData* rdfData, BOOL sign, LONG value)
+{
+    if ((sign) && (value < 0))
+    {
+        rdfData->rd_BufPointer[0] = '-';
+        rdfData->rd_BufPointer += 1;
+        value = -value;
+    }
+    const ULONG* myTable = _DecTable;
+    ULONG tableValue, number;
+    ULONG cmpnumber = '0';
+    {
+        while ((tableValue = myTable[0]) != 0)
+        {
+            number = '0';
+            while (tableValue <= (ULONG)value)
+            {
+               value -= tableValue;
+               number += 1;
+            }
+            if (number != cmpnumber)
+            {
+               cmpnumber = 0;
+               rdfData->rd_BufPointer[0] = (UBYTE)number;
+               rdfData->rd_BufPointer += 1;
+            }
+            myTable += 1;
+        }
+    }
+    rdfData->rd_BufPointer[0] = (UBYTE)(value + '0');
+    rdfData->rd_BufPointer += 1;
+    return;
+}
+
+/********************************************************************************************/
+
+void MakeHex(struct RDFData* rdfData, ULONG flag, LONG value)
+{
+    ULONG iterations, currNibble;
+    ULONG mySwitch = 0;
+
+    if (value)
+    {
+        if (flag & RDFF_LONG)
+        {
+            iterations = 8;
+        }
+        else
+        {
+            iterations = 4;
+            value = roll(value, 16);
+        }
+        /*
+         * F2: THE VALUE ROTATES IN PLACE, a digit per turn, from the top.
+         * The loop took roll(value, 4) without keeping it, so every digit was
+         * the first one ("%lx" of 0x12345678 printed "11111111"), and roll()
+         * itself rotated by 4 whatever it was given (Internalsppc.h). MATCHES
+         * WarpOS's BinToHex, "rotlwi r21,r21,16" for a word, then
+         * "rotlwi r21,r21,4" per digit (powerpc.p:14522-14552), and 17.13b
+         * (ppcfunctions.p:9851-9885).
+         */
+        for (ULONG i = 0; i < iterations; i++)
+        {
+            value = roll(value, 4);
+            currNibble = value & 0xf;
+            if ((currNibble) || (mySwitch))
+            {
+                mySwitch = -1;
+                if (currNibble > 9)
+                {
+                    currNibble += 55;
+                }
+                else
+                {
+                    currNibble += 48;
+                }
+
+                rdfData->rd_BufPointer[0] = currNibble;
+                rdfData->rd_BufPointer += 1;
+            }
+        }
+        return;
+    }
+    rdfData->rd_BufPointer[0] = (UBYTE)(value + '0');
+    rdfData->rd_BufPointer += 1;
+    return;
+}
+
+/********************************************************************************************/
+
+void PerformPad(struct RDFData* rdfData, ULONG flag, APTR (*putchproc)(APTR, UBYTE), LONG prependNum)
+{
+    UBYTE currChar;
+    UBYTE useChar;
+
+    if (flag & RDFF_PREPEND)
+    {
+        currChar = rdfData->rd_BufPointer[0];
+        if (currChar == '-')
+        {
+            rdfData->rd_BufPointer += 1;
+            rdfData->rd_TruncateNum -= 1;
+            if (putchproc)
+            {
+                rdfData->rd_PutChData = putchproc(rdfData->rd_PutChData, currChar);
+            }
+            else
+            {
+                STRPTR myData = (STRPTR)rdfData->rd_PutChData;
+                myData[0] = currChar;
+                rdfData->rd_PutChData = (APTR)((ULONG)rdfData->rd_PutChData + 1);
+            }
+         }
+        useChar = '0';
+    }
+    else
+    {
+        useChar = ' ';
+    }
+    if (prependNum)
+    {
+        for (int i = 0; i < prependNum; i++)
+        {
+            if (putchproc)
+            {
+                rdfData->rd_PutChData  = putchproc(rdfData->rd_PutChData, useChar);
+            }
+            else
+            {
+                STRPTR myData = (STRPTR)rdfData->rd_PutChData;
+                myData[0] = useChar;
+                rdfData->rd_PutChData = (APTR)((ULONG)rdfData->rd_PutChData + 1);
+            }
+        }
+    }
+    return;
 }

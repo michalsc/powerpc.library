@@ -19,8 +19,6 @@ struct MsgFrame* CreateMsgFramePPC(struct PrivatePPCBase* PowerPCBase)
         }
     }
 
-    kprintf("[PPC] CreateMsgFramePPC %08x\n", (ULONG)msgFrame);
-
     return (struct MsgFrame*)msgFrame;
 }
 
@@ -31,8 +29,6 @@ struct MsgFrame* GetMsgFramePPC(struct PrivatePPCBase* PowerPCBase)
 
     ULONG msgFrame = CallKernel(PowerPCBase, &sc);
 
-    kprintf("[PPC] GetMsgFramePPC %08x\n", (ULONG)msgFrame);
-
     return (struct MsgFrame*)msgFrame;
 }
 
@@ -42,19 +38,16 @@ void SendMsgFramePPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* msgFra
     sc.sc_Function = SC_SENDMSG;
     sc.sc_Arg[0] = (ULONG)msgFrame;
 
-    kprintf("[PPC] SendMsgFramePPC %08x\n", (ULONG)msgFrame);
-
     CallKernel(PowerPCBase, &sc);
 
     return;
 }
+
 void FreeMsgFramePPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* msgFrame)
 {
     struct SysCall sc;
     sc.sc_Function = SC_FREEMSG;
     sc.sc_Arg[0] = (ULONG)msgFrame;
-
-    kprintf("[PPC] FreeMsgFramePPC %08x\n", (ULONG)msgFrame);
     
     CallKernel(PowerPCBase, &sc);
 

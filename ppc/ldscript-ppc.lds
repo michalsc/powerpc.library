@@ -11,6 +11,9 @@ SECTIONS
         *(.vectors)
         *(.startup)
         *(.text)
+        __noswitch_start = .;
+        *(.text.noswitch)
+        __noswitch_end = .;
         *(.text.*)
         *(.stub)
     } > ROM = 0

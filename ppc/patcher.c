@@ -10,11 +10,6 @@
 #define UNDEFINED(name) \
     void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
 
-UNDEFINED(AllocXMsgPPC)
-UNDEFINED(FreeXMsgPPC)
-UNDEFINED(PutXMsgPPC)
-
-UNDEFINED(SetCache)
 UNDEFINED(SetExcHandler)
 UNDEFINED(RemExcHandler)
 UNDEFINED(SetHardware)
@@ -29,16 +24,15 @@ UNDEFINED(ResetPPC)
 UNDEFINED(SetExceptPPC)
 UNDEFINED(ObtainSemaphoreSharedPPC)
 UNDEFINED(AttemptSemaphoreSharedPPC)
-UNDEFINED(RawDoFmtPPC)
 UNDEFINED(PutPublicMsgPPC)
 UNDEFINED(AddUniquePortPPC)
 UNDEFINED(AddUniqueSemaphorePPC)
 UNDEFINED(SystemStart)
 
-const struct {
+static const struct {
     WORD lvo;
     APTR function;
-} patch[] = {
+} __attribute__((packed)) patch[] = {
     { -300, L_Run68K },
     { -306, L_WaitFor68K },
     { -312, L_SPrintF },
@@ -82,7 +76,7 @@ const struct {
     { -540, L_SetHardware },
     { -546, L_ModifyFPExc },
     { -552, L_WaitTime },
-    // { -558, L_ChangeStack },
+    { -558, L_ChangeStack },
     { -564, L_LockTaskList },
     { -570, L_UnLockTaskList },
     { -576, L_SetExcMMU },

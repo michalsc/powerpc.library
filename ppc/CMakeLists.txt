@@ -95,6 +95,11 @@ add_executable(ppc_rom
   libfunc/settaskprippc.c
   libfunc/allocprivatemem.c
   libfunc/freeprivatemem.c
+  libfunc/allocxmsgppc.c
+  libfunc/freexmsgppc.c
+  libfunc/putxmsgppc.c
+  libfunc/setcache.c
+  libfunc/rawdofmtppc.c
 )
 
 get_verstring(VERSTRING)

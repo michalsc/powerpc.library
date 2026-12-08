@@ -29,6 +29,78 @@ char * strcpy(char *s1, const char *s2);
 
 #define SPR_BASEREG 944
 
+
+static inline __attribute__((always_inline)) uint64_t BE64(uint64_t x)
+{
+    return x;
+}
+
+static inline __attribute__((always_inline)) uint64_t LE64(uint64_t x)
+{
+    return __builtin_bswap64(x);
+}
+
+static inline __attribute__((always_inline)) uint32_t BE32(uint32_t x)
+{
+    return x;
+}
+
+static inline __attribute__((always_inline)) uint32_t LE32(uint32_t x)
+{
+    return __builtin_bswap32(x);
+}
+
+static inline __attribute__((always_inline)) uint16_t BE16(uint16_t x)
+{
+    return x;
+}
+
+static inline __attribute__((always_inline)) uint16_t LE16(uint16_t x)
+{
+    return __builtin_bswap16(x);
+}
+
+
+static inline uint32_t rd32le(uint32_t iobase) {
+    return LE32(*(volatile uint32_t *)(iobase));
+}
+
+static inline uint32_t rd32be(uint32_t iobase) {
+    return BE32(*(volatile uint32_t *)(iobase));
+}
+
+static inline uint16_t rd16le(uint32_t iobase) {
+    return LE16(*(volatile uint16_t *)(iobase));
+}
+
+static inline uint16_t rd16be(uint32_t iobase) {
+    return BE16(*(volatile uint16_t *)(iobase));
+}
+
+static inline uint8_t rd8(uint32_t iobase) {
+    return *(volatile uint8_t *)(iobase);
+}
+
+static inline void wr32le(uint32_t iobase, uint32_t value) {
+    *(volatile uint32_t *)(iobase) = LE32(value);
+}
+
+static inline void wr32be(uint32_t iobase, uint32_t value) {
+    *(volatile uint32_t *)(iobase) = BE32(value);
+}
+
+static inline void wr16le(uint32_t iobase, uint16_t value) {
+    *(volatile uint16_t *)(iobase) = LE16(value);
+}
+
+static inline void wr16be(uint32_t iobase, uint16_t value) {
+    *(volatile uint16_t *)(iobase) = BE16(value);
+}
+
+static inline void wr8(uint32_t iobase, uint8_t value) {
+    *(volatile uint8_t *)(iobase) = value;
+}
+
 static inline void sync()
 {
     asm volatile("sync":::"memory");
@@ -124,6 +196,12 @@ static inline ULONG SystemCall(struct SysCall *sysCall)
     return ret;
 }
 
+static inline ULONG roll(ULONG value, ULONG shift)
+{
+    asm volatile("rlwnm %0, %0, %1, 0, 31":"+r"(value):"r"(shift));
+    return value;
+}
+
 size_t strlen(const char * str);
 
 void LockMutexPPC(volatile ULONG *mutex);
@@ -151,6 +229,14 @@ void PermitPPC(struct PrivatePPCBase* PowerPCBase);
 ULONG Calculator(ULONG value1, ULONG value2, ULONG value3);
 VOID FinalCalc(ULONG counter, ULONG tbu, ULONG tbl, ULONG value1, ULONG value2, struct WaitTime* myWait);
 STRPTR CopyStr(APTR source, APTR dest);
+void PerformPad(struct RDFData* rdfData, ULONG flag, APTR (*putchproc)(APTR, UBYTE), LONG prependNum);
+void MakeHex(struct RDFData* rdfData, ULONG flag, LONG value);
+void MakeDecimal(struct RDFData* rdfData, BOOL sign, LONG value);
+LONG AdjustParam(struct RDFData* rdfData, ULONG flag);
+LONG AdjustParamInt(struct RDFData* rdfData);
+ULONG getNum(struct RDFData* rdfData);
+
+#define NOSWITCH __attribute__((section(".text.noswitch")))
 
 static inline ULONG getLeadZ(ULONG value) {
     asm volatile("cntlzw %0, %0":"+r"(value));

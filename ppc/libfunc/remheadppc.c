@@ -12,7 +12,7 @@
 
 #define DFUNC(x) /* x */
 
-struct Node * L_RemHeadPPC(struct PrivatePPCBase *, struct List *list)
+NOSWITCH struct Node * L_RemHeadPPC(struct PrivatePPCBase *, struct List *list)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemHeadPPC(%08x)\n", list));
     

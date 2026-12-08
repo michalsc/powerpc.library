@@ -89,5 +89,10 @@ LONG L_SetNiceValue(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, LO
 LONG L_SetTaskPriPPC(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, LONG pri);
 void L_AllocPrivateMem(void);
 void L_FreePrivateMem(void);
+struct Message* L_AllocXMsgPPC(struct PrivatePPCBase* PowerPCBase, ULONG length, struct MsgPortPPC* port);
+void L_FreeXMsgPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message);
+void L_PutXMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPort* port, struct Message* message);
+void L_SetCache(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR start, ULONG length);
+APTR L_RawDoFmtPPC(struct PrivatePPCBase* PowerPCBase, STRPTR formatstring, APTR datastream, APTR (*putchproc)(APTR, UBYTE), APTR putchdata);
 
 #endif /* __LIBFUNC_H */

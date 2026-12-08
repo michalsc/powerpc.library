@@ -8,7 +8,7 @@
 
 #define DFUNC(x) /* x */
 
-void L_RemovePPC(struct PrivatePPCBase *, struct Node *node)
+NOSWITCH void L_RemovePPC(struct PrivatePPCBase *, struct Node *node)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemHeadPPC(%08x)\n", node));
 

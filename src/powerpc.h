@@ -24,6 +24,8 @@ struct PrivatePPCBase {
 
     ULONG               pp_CPUSpeed;
     ULONG               pp_CPUInfo;
+    UBYTE*              pp_LowerLimit;
+    UBYTE*              pp_UpperLimit;
 
     /* Task management */
     struct TaskPPC*     pp_ThisPPCProc;

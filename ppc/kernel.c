@@ -87,6 +87,9 @@ void initSema(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* Sem
 
 void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
 {
+    extern UBYTE __noswitch_start;
+    extern UBYTE __noswitch_end;
+
     L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_WaitingTasks);
     L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_AllTasks);
     L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Snoop);
@@ -122,6 +125,9 @@ void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
     initSema(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemPortList);
     initSema(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
     initSema(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+
+    PowerPCBase->pp_LowerLimit = &__noswitch_start;
+    PowerPCBase->pp_UpperLimit = &__noswitch_end;
 
     PowerPCBase->pp_NICETable = NiceTable;
 
@@ -1608,14 +1614,12 @@ void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
 
             CPUStats(PowerPCBase);
 
-            #if 0
-            ULONG currAddress = iframe->if_Context.ec_UPC.ec_SRR0;
-            if ((0xfff00000 <= currAddress) && (currAddress < 0xfffff000))
+            UBYTE* currAddress = (UBYTE*)iframe->if_Context.ec_UPC.ec_SRR0;
+            if ((PowerPCBase->pp_LowerLimit <= currAddress) && (currAddress < PowerPCBase->pp_UpperLimit))
             {
                 PowerPCBase->pp_Quantum = 0x1000;
                 break;
             }
-            #endif
             
             if ((PowerPCBase->pp_Mutex) || (PowerPCBase->pp_FlagForbid))
             {
@@ -1686,8 +1690,8 @@ void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
 
             CPUStats(PowerPCBase);
 
-            ULONG currAddress = iframe->if_Context.ec_UPC.ec_SRR0;
-            if ((0xfff00000 <= currAddress) && (currAddress < 0xfffff000))
+            UBYTE* currAddress = (UBYTE*)iframe->if_Context.ec_UPC.ec_SRR0;
+            if ((PowerPCBase->pp_LowerLimit <= currAddress) && (currAddress < PowerPCBase->pp_UpperLimit))
             {
                 PowerPCBase->pp_Quantum = 0x1000;
                 break;
