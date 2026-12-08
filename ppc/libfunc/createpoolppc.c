@@ -3,9 +3,9 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -22,14 +22,14 @@ APTR L_CreatePoolPPC(struct PrivatePPCBase* PowerPCBase, ULONG flags, ULONG pudd
         if ((myPoolHeader = AllocVec68K(PowerPCBase, sizeof(struct poolHeader), flags)) != NULL)
         {
             puddle_size = (puddle_size + 31) & -32;
-            NewListPPC((struct List*)&myPoolHeader->ph_PuddleList);
-            NewListPPC((struct List*)&myPoolHeader->ph_BlockList);
+            L_NewListPPC(PowerPCBase, (struct List*)&myPoolHeader->ph_PuddleList);
+            L_NewListPPC(PowerPCBase, (struct List*)&myPoolHeader->ph_BlockList);
 
             myPoolHeader->ph_Requirements = flags;
             myPoolHeader->ph_PuddleSize = puddle_size;
             myPoolHeader->ph_ThresholdSize = thres_size;
 
-            AddHeadPPC(&PowerPCBase->pp_ThisPPCProc->tp_TaskPools, (struct Node*)&myPoolHeader->ph_Node);
+            L_AddHeadPPC(PowerPCBase, &PowerPCBase->pp_ThisPPCProc->tp_TaskPools, (struct Node*)&myPoolHeader->ph_Node);
         }
     }
 

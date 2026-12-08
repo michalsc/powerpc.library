@@ -10,9 +10,9 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
-struct Node * L_RemTailPPC(struct PPCBase *, struct List *list)
+struct Node * L_RemTailPPC(struct PrivatePPCBase *, struct List *list)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemTailPPC(%08x)\n", list));
 

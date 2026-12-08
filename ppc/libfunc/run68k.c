@@ -3,11 +3,11 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/msgframe.h"
@@ -43,7 +43,7 @@ LONG L_Run68K(struct PrivatePPCBase * PowerPCBase, struct PPCArgs* PPStruct)
 
     struct MsgFrame* myFrame = CreateMsgFramePPC(PowerPCBase);
 
-    CopyMemPPC((APTR)PPStruct, (APTR)&myFrame->mf_PPCArgs, sizeof(struct PPCArgs));
+    L_CopyMemPPC(PowerPCBase, (APTR)PPStruct, (APTR)&myFrame->mf_PPCArgs, sizeof(struct PPCArgs));
 
     struct PrivateTask* privTask = (struct PrivateTask*)PowerPCBase->pp_ThisPPCProc;
     struct TaskPPC* myTask = PowerPCBase->pp_ThisPPCProc;
@@ -73,7 +73,7 @@ LONG L_Run68K(struct PrivatePPCBase * PowerPCBase, struct PPCArgs* PPStruct)
         return PPERR_SUCCESS;
     }
 
-    WaitFor68K(PPStruct);
+    L_WaitFor68K(PowerPCBase, PPStruct);
 
     return PPERR_SUCCESS;
 }

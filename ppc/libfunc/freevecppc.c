@@ -3,10 +3,10 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #include <powerpc/memoryPPC.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
@@ -26,7 +26,7 @@ LONG L_FreeVecPPC(struct PrivatePPCBase* PowerPCBase, APTR memblock)
         }
         else
         {
-            FreePooledPPC((APTR)myMemblock[-2], (APTR)myMemblock[-3], myMemblock[-1]);
+            L_FreePooledPPC(PowerPCBase, (APTR)myMemblock[-2], (APTR)myMemblock[-3], myMemblock[-1]);
         }
     }
 

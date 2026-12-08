@@ -6,7 +6,7 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
 struct TagItem * L_NextTagItemPPC(struct PPCBase *, struct TagItem **tagList)
 {

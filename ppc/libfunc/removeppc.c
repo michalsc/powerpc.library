@@ -6,9 +6,9 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
-void L_RemovePPC(struct PPCBase *, struct Node *node)
+void L_RemovePPC(struct PrivatePPCBase *, struct Node *node)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemHeadPPC(%08x)\n", node));
 

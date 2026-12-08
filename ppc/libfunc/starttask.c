@@ -3,9 +3,9 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
@@ -322,7 +322,7 @@ void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
         myCode = *((ULONG*)(myCode + 2));
     }
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
     struct SnoopData* currSnoop = (struct SnoopData*)PowerPCBase->pp_Snoop.mlh_Head;
     struct SnoopData* nextSnoop;
     while ((nextSnoop = (struct SnoopData*)currSnoop->sd_Node.ln_Succ))
@@ -333,7 +333,7 @@ void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
         }
         currSnoop = nextSnoop;
     }
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
     /* assign the 68k mask over this task's -- Sonnet's StartCode does
      * exactly this here, ppcfunctions.p:10334-10335; see kernel.c's ID_DONE
@@ -361,7 +361,7 @@ void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     newFrame->mf_Message.mn_ReplyPort = myFrame->mf_Message.mn_ReplyPort;
     newFrame->mf_PPCTask = myTask;
 
-    CopyMemPPC(&myFrame->mf_PPCArgs.PP_Regs, &newFrame->mf_PPCArgs.PP_Regs, (15*4) + (8*8));
+    L_CopyMemPPC(PowerPCBase, &myFrame->mf_PPCArgs.PP_Regs, &newFrame->mf_PPCArgs.PP_Regs, (15*4) + (8*8));
 
     SendMsgFramePPC(PowerPCBase, newFrame);
     FreeMsgFramePPC(PowerPCBase, myFrame);
@@ -384,7 +384,7 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 
     while(1)
     {
-        signals = WaitPPC(myTask->tp_Task.tc_SigAlloc & 0xfffff100);
+        signals = L_WaitPPC(PowerPCBase, myTask->tp_Task.tc_SigAlloc & 0xfffff100);
 
         if (signals & SIGF_DOS)
         {
@@ -396,7 +396,7 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 
                 FreeMutexPPC(&PowerPCBase->pp_Mutex);
             }
-            while ((newFrame = (struct MsgFrame*)GetMsgPPC(myTask->tp_Msgport)))
+            while ((newFrame = (struct MsgFrame*)L_GetMsgPPC(PowerPCBase, myTask->tp_Msgport)))
             {
                 switch (newFrame->mf_Identifier)
                 {
@@ -424,7 +424,7 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
             //X2: to pt_Mirror68K, as myWaitFor68K -- "pt_MirrorPort->mp_SigTask" read the 68k caller's port, a DSI through the 68k on every relay. DispatchPPC sets both (kernel.c:1569-1570). REVIEW-LIB.md X2
             if ((mirror68K = myPTask->pt_Mirror68K))
             {
-                Signal68K(mirror68K, mask);
+                L_Signal68K(PowerPCBase, mirror68K, mask);
             }
         }
     }

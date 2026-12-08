@@ -4,9 +4,9 @@
 #include <exec/lists.h>
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
@@ -45,11 +45,11 @@ APTR L_AllocVecPPC(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags, 
     }
     if (!(nextPool))
     {
-        currPool = CreatePoolPPC(flags, 0x80200, 0x40020);
+        currPool = L_CreatePoolPPC(PowerPCBase, flags, 0x80200, 0x40020);
     }
     if (currPool)
     {
-        mem = AllocPooledPPC(currPool, size + align + 32);
+        mem = L_AllocPooledPPC(PowerPCBase, currPool, size + align + 32);
     }
     if (mem)
     {

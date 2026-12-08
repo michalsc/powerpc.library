@@ -3,11 +3,11 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/msgframe.h"
@@ -28,7 +28,7 @@ LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
 
     while (1)
     {
-        recvdSigs = WaitPPC(myTask->tp_Task.tc_SigAlloc & 0xfffff100 & ~heldSigs);
+        recvdSigs = L_WaitPPC(PowerPCBase, myTask->tp_Task.tc_SigAlloc & 0xfffff100 & ~heldSigs);
         if (recvdSigs & sigMask)
         {
             if ((signals = recvdSigs & ~sigMask) != 0)
@@ -38,7 +38,7 @@ LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
                 FreeMutexPPC(&PowerPCBase->pp_Mutex);
             }
             struct MsgFrame* myFrame;
-            while ((myFrame = (struct MsgFrame*)GetMsgPPC(myTask->tp_Msgport)))
+            while ((myFrame = (struct MsgFrame*)L_GetMsgPPC(PowerPCBase, myTask->tp_Msgport)))
             {
                 switch (myFrame->mf_Identifier)
                 {
@@ -68,7 +68,7 @@ LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
                         myTask->tp_Task.tc_SigRecvd |= myFrame->mf_Signals | heldSigs;
                         FreeMutexPPC(&PowerPCBase->pp_Mutex);
 
-                        CopyMemPPC((APTR)&myFrame->mf_PPCArgs, (APTR)PPStruct, sizeof(struct PPCArgs));
+                        L_CopyMemPPC(PowerPCBase, (APTR)&myFrame->mf_PPCArgs, (APTR)PPStruct, sizeof(struct PPCArgs));
                         FreeMsgFramePPC(PowerPCBase, myFrame);
 
                         return PPERR_SUCCESS;
@@ -90,7 +90,7 @@ LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
                         }
                         if (deferred)       //Q1: the async call's reply, back on the port for WaitFor68K
                         {
-                            PutMsgPPC(myTask->tp_Msgport, (struct Message*)deferred);
+                            L_PutMsgPPC(PowerPCBase, myTask->tp_Msgport, (struct Message*)deferred);
                         }
                         return (LONG)value;
                     }
@@ -116,7 +116,7 @@ LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
                 //X2: TO THE MIRROR THE TASK HOLDS, pt_Mirror68K. This read "pt_MirrorPort->mp_SigTask": that port is in Amiga memory (MirrorTask creates it with TF_PPC off), so every relay was a DSI proxied through the 68k, the PPC spinning with interrupts off until the answer -- subdemo 3, the first step that relays, froze the machine. pt_Mirror68K is set with pt_MirrorPort (:168, kernel.c:1569). WarpOS relays to CORE_PROC68K, held on the PPC side (powerpc.p:15697-15698). K2 had been overwriting pt_Mirror68K below the iframe. REVIEW-LIB.md X2
                 if ((mirror68K = myNewTask->nt_Task.pt_Mirror68K) && (!(PowerPCBase->pp_Public.PPC_Flags & LIB_FLAGPPC_SCC)))
                 {
-                    Signal68K(mirror68K, signals);
+                    L_Signal68K(PowerPCBase, mirror68K, signals);
                 }
                 else
                 {

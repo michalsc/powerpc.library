@@ -5,11 +5,11 @@
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 
 #define DFUNC(x) x

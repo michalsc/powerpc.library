@@ -4,11 +4,11 @@
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/constants.h"
 
@@ -74,7 +74,7 @@ void L_ReleaseSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSema
         {
             handOff = 1;
             SemaphorePPC->ssppc_lock = 1;   //WarpOS's flag for TrySemaphorePPC (powerpc.p:10078, :10185), kept; since T4 TrySemaphorePPC reads ss_Owner and nothing in lib/ reads the flag
-            struct SemWait* myWait = (struct SemWait*)RemHeadPPC((struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue);
+            struct SemWait* myWait = (struct SemWait*)L_RemHeadPPC(PowerPCBase, (struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue);
 
             if (myWait)
             {
@@ -154,7 +154,7 @@ void L_ReleaseSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSema
                             }
                             if ((ULONG)candWait->sw_Task & SM_SHARED)
                             {
-                                RemovePPC((struct Node*)candWait);
+                                L_RemovePPC(PowerPCBase, (struct Node*)candWait);
                                 myWait = candWait;
                                 break;
                             }
@@ -176,16 +176,16 @@ void L_ReleaseSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSema
 
             if (doneTask)
             {
-                SignalPPC(doneTask, SIGF_SINGLE);
+                L_SignalPPC(PowerPCBase, doneTask, SIGF_SINGLE);
             }
             else
             {
-                ReplyMsgPPC((struct Message*)doneWait);
+                L_ReplyMsgPPC(PowerPCBase, (struct Message*)doneWait);
             }
         }
         if (wakeTask)
         {
-            SignalPPC(wakeTask, SIGF_SINGLE);
+            L_SignalPPC(PowerPCBase, wakeTask, SIGF_SINGLE);
         }
         if (handOff)
         {

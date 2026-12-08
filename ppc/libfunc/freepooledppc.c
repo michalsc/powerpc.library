@@ -4,9 +4,9 @@
 #include <exec/lists.h>
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -29,11 +29,11 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
 
     ULONG mem = (ULONG)ptr - 32;
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
 
     if ((myHeader->ph_ThresholdSize < size) || ((size + 32) > myHeader->ph_PuddleSize))     //F4: myAllocPooledPPC's test, so a block is freed the way it was made
     {
-        RemovePPC((struct Node*)mem);
+        L_RemovePPC(PowerPCBase, (struct Node*)mem);
         FreeVec68K(PowerPCBase, (APTR)mem);
     }
     else
@@ -47,7 +47,7 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
             {
                 DeallocatePPC(PowerPCBase, currPuddle, (APTR)mem, size + 32);
 
-                RemovePPC((struct Node*)currPuddle);
+                L_RemovePPC(PowerPCBase, (struct Node*)currPuddle);
 
                 if (currPuddle->mh_Free == myHeader->ph_PuddleSize)
                 {
@@ -58,7 +58,7 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
                     ULONG divider = (myHeader->ph_PuddleSize >> 8) & 0xffffff;
                     ULONG granularity = (currPuddle->mh_Free / divider) + 0x80;
                     currPuddle->mh_Node.ln_Pri = (UBYTE)granularity;
-                    EnqueuePPC((struct List*)&myHeader->ph_PuddleList, (struct Node*)currPuddle);
+                    L_EnqueuePPC(PowerPCBase, (struct List*)&myHeader->ph_PuddleList, (struct Node*)currPuddle);
                 }
                 break;
             }
@@ -66,5 +66,5 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
         }
     }
 
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
 }

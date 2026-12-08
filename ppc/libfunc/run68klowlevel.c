@@ -3,11 +3,11 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/msgframe.h"
@@ -15,7 +15,7 @@
 
 #define DFUNC(x) x
 
-ULONG L_Run68KLowLevel(struct PPCBase* PowerPCBase, ULONG Code, LONG Offset, 
+ULONG L_Run68KLowLevel(struct PrivatePPCBase* PowerPCBase, ULONG Code, LONG Offset, 
                        ULONG a0, ULONG a1, ULONG d0, ULONG d1)
 {
     struct PrivatePPCBase *PowerPCBasePrv = (struct PrivatePPCBase *)PowerPCBase;
@@ -37,7 +37,7 @@ ULONG L_Run68KLowLevel(struct PPCBase* PowerPCBase, ULONG Code, LONG Offset,
 
     SendMsgFramePPC(PowerPCBasePrv, myFrame);
 
-    ULONG result = WaitFor68K((struct PPCArgs*)&myFrame->mf_PPCArgs);
+    ULONG result = L_WaitFor68K(PowerPCBase, (struct PPCArgs*)&myFrame->mf_PPCArgs);
 
     return result;
 }

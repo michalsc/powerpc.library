@@ -4,11 +4,11 @@
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 
 #define DFUNC(x) x
@@ -29,11 +29,11 @@ void L_ObtainSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemap
         myWait.sw_Task = myTask;
         myTask->tp_Task.tc_SigRecvd &= ~SIGF_SINGLE;
 
-        AddTailPPC((struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue, (struct Node*)&myWait);
+        L_AddTailPPC(PowerPCBase, (struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue, (struct Node*)&myWait);
 
         FreeMutexPPC(&PowerPCBase->pp_Mutex);
 
-        WaitPPC(SIGF_SINGLE);
+        L_WaitPPC(PowerPCBase, SIGF_SINGLE);
     }
     else
     {

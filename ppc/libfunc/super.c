@@ -10,7 +10,7 @@
 
 #define DFUNC(x) x
 
-ULONG L_Super(struct PPCBase *)
+ULONG L_Super(struct PrivatePPCBase *)
 {
     ULONG key;
 

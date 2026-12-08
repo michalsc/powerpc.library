@@ -3,10 +3,10 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #include <powerpc/portsPPC.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -16,12 +16,12 @@ struct Message* L_GetMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPP
 {
     DFUNC(kprintf("[PPC] powerpc.library/GetMsgPPC(%08x)\n", port));
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&port->mp_Semaphore);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&port->mp_Semaphore);
     MergeIntMsgs(PowerPCBase, port);                    //a handler's messages first, as WarpOS (powerpc.p:12579-12603)
 
-    struct Message* myMsg = (struct Message*)RemHeadPPC((struct List*)&port->mp_Port.mp_MsgList);
+    struct Message* myMsg = (struct Message*)L_RemHeadPPC(PowerPCBase, (struct List*)&port->mp_Port.mp_MsgList);
 
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&port->mp_Semaphore);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&port->mp_Semaphore);
 
     return myMsg;
 }

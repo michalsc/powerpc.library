@@ -6,7 +6,7 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
 void L_AddTimePPC(struct PPCBase *, struct timeval *dest, struct timeval *source)
 {

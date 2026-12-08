@@ -2,15 +2,15 @@
 #include <exec/types.h>
 #include <utility/tagitem.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
 #define DFUNC(x) x
 
-void L_GetInfo(struct PPCBase *PowerPCBase, struct TagItem *tagList)
+void L_GetInfo(struct PrivatePPCBase *PowerPCBase, struct TagItem *tagList)
 {
     DFUNC(kprintf("[PPC] powerpc.library/GetInfo(%08x)\n", tagList));
 
@@ -18,7 +18,7 @@ void L_GetInfo(struct PPCBase *PowerPCBase, struct TagItem *tagList)
     struct TagItem *listPtr = tagList;
     struct TagItem *tagItem;
 
-    while((tagItem = NextTagItemPPC(&listPtr)))
+    while((tagItem = L_NextTagItemPPC(PowerPCBase, &listPtr)))
     {
         switch(tagItem->ti_Tag) {
             case GETINFO_CPU:

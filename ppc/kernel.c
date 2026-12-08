@@ -33,6 +33,7 @@
 #include "../src/msgframe.h"
 #include "../src/constants.h"
 #include "prirule.h"
+#include "libfunc.h"
 
 static const ULONG NiceTable[] = { 
     16777216,18615487,20655176,22918352,25429504,
@@ -74,7 +75,7 @@ struct XBoot *WaitForXBoot()
 
 void initSema(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC)
 {
-    NewListPPC((struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue);
+    L_NewListPPC(PowerPCBase, (struct List*)&SemaphorePPC->ssppc_SS.ss_WaitQueue);
     struct LibSema* libSema = (struct LibSema*)SemaphorePPC;
     SemaphorePPC->ssppc_SS.ss_Owner = 0;
     SemaphorePPC->ssppc_SS.ss_NestCount = 0;
@@ -86,34 +87,34 @@ void initSema(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* Sem
 
 void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
 {
-    NewListPPC((struct List*)&PowerPCBase->pp_WaitingTasks);
-    NewListPPC((struct List*)&PowerPCBase->pp_AllTasks);
-    NewListPPC((struct List*)&PowerPCBase->pp_Snoop);
-    NewListPPC((struct List*)&PowerPCBase->pp_Semaphores);
-    NewListPPC((struct List*)&PowerPCBase->pp_RemovedExc);
-    NewListPPC((struct List*)&PowerPCBase->pp_ReadyExc);
-    NewListPPC((struct List*)&PowerPCBase->pp_InstalledExc);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcInterrupt);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcIABR);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcPerfMon);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcTrace);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcSystemCall);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcDecrementer);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcFPUn);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcProgram);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcAlign);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcIAccess);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcDAccess);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcMCheck);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcSysMan);
-    NewListPPC((struct List*)&PowerPCBase->pp_ExcTherMan);
-    NewListPPC((struct List*)&PowerPCBase->pp_WaitTime);
-    NewListPPC((struct List*)&PowerPCBase->pp_Ports);
-    NewListPPC((struct List*)&PowerPCBase->pp_NewTasks);
-    NewListPPC((struct List*)&PowerPCBase->pp_ReadyTasks);
-    NewListPPC((struct List*)&PowerPCBase->pp_RemovedTasks);
-    NewListPPC((struct List*)&PowerPCBase->pp_TaskLinks);           //a handler's SignalPPC, for HandleDeferred
-    NewListPPC((struct List*)&PowerPCBase->pp_MsgQueue);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_WaitingTasks);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_AllTasks);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Snoop);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Semaphores);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_RemovedExc);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ReadyExc);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_InstalledExc);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcInterrupt);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcIABR);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcPerfMon);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcTrace);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcSystemCall);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcDecrementer);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcFPUn);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcProgram);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcAlign);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcIAccess);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcDAccess);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcMCheck);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcSysMan);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ExcTherMan);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_WaitTime);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Ports);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_NewTasks);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ReadyTasks);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_RemovedTasks);
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_TaskLinks);           //a handler's SignalPPC, for HandleDeferred
+    L_NewListPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_MsgQueue);
 
     initSema(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemWaitList);
     initSema(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);

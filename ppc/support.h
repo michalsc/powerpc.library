@@ -47,7 +47,7 @@ static inline void isync()
 static inline APTR getBASE()
 {
     APTR base;
-    asm volatile("mfspr %0, %i":"=r"(base):"i"(SPR_BASEREG));
+    asm volatile("mfspr %0, %1":"=r"(base):"i"(SPR_BASEREG));
     return base;
 }
 
@@ -107,6 +107,13 @@ static inline void setMSR(ULONG msr)
     asm volatile("mtmsr %0; isync"::"r"(msr));
 }
 
+static inline ULONG getR2()
+{
+    ULONG r2;
+    asm volatile("mr %0,%%r2":"=r"(r2));
+    return r2;
+}
+
 static inline ULONG SystemCall(struct SysCall *sysCall)
 {
     register ULONG ret asm("r3");
@@ -116,6 +123,8 @@ static inline ULONG SystemCall(struct SysCall *sysCall)
 
     return ret;
 }
+
+size_t strlen(const char * str);
 
 void LockMutexPPC(volatile ULONG *mutex);
 LONG TryMutexPPC(volatile ULONG *mutex);
@@ -139,10 +148,22 @@ void DeallocatePPC(struct PrivatePPCBase* PowerPCBase, struct MemHeader* memHead
 void MergeIntMsgs(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
 void ForbidPPC(struct PrivatePPCBase* PowerPCBase);
 void PermitPPC(struct PrivatePPCBase* PowerPCBase);
+ULONG Calculator(ULONG value1, ULONG value2, ULONG value3);
+VOID FinalCalc(ULONG counter, ULONG tbu, ULONG tbl, ULONG value1, ULONG value2, struct WaitTime* myWait);
+STRPTR CopyStr(APTR source, APTR dest);
 
 static inline ULONG getLeadZ(ULONG value) {
     asm volatile("cntlzw %0, %0":"+r"(value));
     return value;
+}
+
+static inline void mulInt64(struct UInt64* myint64, ULONG value1, ULONG value2)
+{
+    ULONG tmp;
+    asm volatile("mullw %0, %1, %2":"=r"(tmp):"r"(value1), "r"(value2));
+    myint64->ui_Low = tmp;
+    asm volatile("mulhw %0, %1, %2":"=r"(tmp):"r"(value1), "r"(value2));
+    myint64->ui_High = tmp;
 }
 
 static inline void CallTaskHook(APTR code, ULONG toc)

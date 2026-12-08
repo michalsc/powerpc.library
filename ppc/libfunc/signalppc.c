@@ -3,18 +3,16 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
 #define DFUNC(x) x
 
-void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signals)
+void L_SignalPPC(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, ULONG signals)
 {
-    struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;
-
     DFUNC(kprintf("[PPC] powerpc.library/SignalPPC(%08x, %08x)\n", task, signals));
 
     /*
@@ -48,12 +46,12 @@ void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signal
     {
         default:
         {
-            Signal68K((struct Task*)task, signals);
+            L_Signal68K(PowerPCBase, (struct Task*)task, signals);
             break;
         }
         case NT_PPCTASK:
         {
-            if (privPowerPCBase->pp_ExceptionMode)
+            if (PowerPCBase->pp_ExceptionMode)
             {
                 /*
                  * FROM AN EXCEPTION HANDLER, as WarpOS (powerpc.p:10744-10780):
@@ -77,7 +75,7 @@ void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signal
                         link->tl_Task = (APTR)task;
                         link->tl_Sig  = signals;
                         link->tl_Used = -1;
-                        AddTailPPC((struct List*)&privPowerPCBase->pp_TaskLinks, (struct Node*)link);
+                        L_AddTailPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_TaskLinks, (struct Node*)link);
                     }
                     else
                     {
@@ -92,8 +90,8 @@ void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signal
                 return;
             }
 
-            signals = CheckExcSignal(privPowerPCBase, task, signals);
-            LockMutexPPC(&privPowerPCBase->pp_Mutex);
+            signals = CheckExcSignal(PowerPCBase, task, signals);
+            LockMutexPPC(&PowerPCBase->pp_Mutex);
 
             task->tp_Task.tc_SigRecvd |= signals;
 
@@ -103,16 +101,16 @@ void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signal
                 {
                     if (task->tp_Task.tc_SigWait & signals)
                     {
-                        RemovePPC((struct Node*)task);
+                        L_RemovePPC(PowerPCBase, (struct Node*)task);
                         task->tp_Task.tc_State = TS_READY;
-                        InsertOnPri(privPowerPCBase, (struct List*)&privPowerPCBase->pp_ReadyTasks, task);
-                        FreeMutexPPC(&privPowerPCBase->pp_Mutex);
-                        struct TaskPPC* topTask = (struct TaskPPC*)privPowerPCBase->pp_ReadyTasks.mlh_Head;
+                        InsertOnPri(PowerPCBase, (struct List*)&PowerPCBase->pp_ReadyTasks, task);
+                        FreeMutexPPC(&PowerPCBase->pp_Mutex);
+                        struct TaskPPC* topTask = (struct TaskPPC*)PowerPCBase->pp_ReadyTasks.mlh_Head;
 
                         if (topTask == task)
                         {
-                            privPowerPCBase->pp_FlagReschedule = -1;
-                            CauseDECInterrupt(privPowerPCBase);
+                            PowerPCBase->pp_FlagReschedule = -1;
+                            CauseDECInterrupt(PowerPCBase);
                         }
                         return;
                     }
@@ -124,7 +122,7 @@ void L_SignalPPC(struct PPCBase* PowerPCBase, struct TaskPPC* task, ULONG signal
                     break;
                 }
             }
-            FreeMutexPPC(&privPowerPCBase->pp_Mutex);
+            FreeMutexPPC(&PowerPCBase->pp_Mutex);
         }
     }
     return;

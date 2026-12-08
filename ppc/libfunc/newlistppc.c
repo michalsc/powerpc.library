@@ -8,9 +8,9 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
-void L_NewListdPPC(struct PPCBase *, struct List *list)
+void L_NewListPPC(struct PrivatePPCBase *, struct List *list)
 {
     DFUNC(kprintf("[PPC] powerpc.library/NewListPPC(%08x)\n", list));
 

@@ -10,7 +10,7 @@
 
 #define DFUNC(x) x
 
-ULONG L_SetSignalPPC(struct PPCBase* PowerPCBase, ULONG signals, ULONG mask)
+ULONG L_SetSignalPPC(struct PrivatePPCBase* PowerPCBase, ULONG signals, ULONG mask)
 {
     struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;
 

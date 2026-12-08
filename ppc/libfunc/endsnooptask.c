@@ -3,9 +3,9 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -17,11 +17,11 @@ void L_EndSnoopTask(struct PrivatePPCBase* PowerPCBase, ULONG id)
     
     if (id)
     {
-        ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+        L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
-        RemovePPC((struct Node*)id);
+        L_RemovePPC(PowerPCBase, (struct Node*)id);
 
-        ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+        L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
         FreeVec68K(PowerPCBase, (APTR)id);
     }

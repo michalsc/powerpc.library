@@ -10,50 +10,30 @@
 #define UNDEFINED(name) \
     void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
 
-UNDEFINED(CreateTaskPPC)
-UNDEFINED(DeleteTaskPPC)
-UNDEFINED(FindTaskPPC)
-UNDEFINED(SetTaskPriPPC)
+UNDEFINED(AllocXMsgPPC)
+UNDEFINED(FreeXMsgPPC)
+UNDEFINED(PutXMsgPPC)
+
 UNDEFINED(SetCache)
 UNDEFINED(SetExcHandler)
 UNDEFINED(RemExcHandler)
 UNDEFINED(SetHardware)
 UNDEFINED(ModifyFPExc)
-UNDEFINED(WaitTime)
 UNDEFINED(ChangeStack)
-UNDEFINED(LockTaskList)
-UNDEFINED(UnLockTaskList)
 UNDEFINED(SetExcMMU)
 UNDEFINED(ClearExcMMU)
-UNDEFINED(CreateMsgPortPPC)
-UNDEFINED(DeleteMsgPortPPC)
-UNDEFINED(AddPortPPC)
-UNDEFINED(RemPortPPC)
-UNDEFINED(FindPortPPC)
-UNDEFINED(WaitPortPPC)
-UNDEFINED(AllocXMsgPPC)
-UNDEFINED(FreeXMsgPPC)
-UNDEFINED(PutXMsgPPC)
 UNDEFINED(SetReplyPortPPC)
 UNDEFINED(SetScheduling)
 UNDEFINED(FindTaskByID)
-UNDEFINED(SetNiceValue)
-UNDEFINED(TrySemaphorePPC)
-UNDEFINED(AllocPrivateMem)
-UNDEFINED(FreePrivateMem)
 UNDEFINED(ResetPPC)
 UNDEFINED(SetExceptPPC)
 UNDEFINED(ObtainSemaphoreSharedPPC)
 UNDEFINED(AttemptSemaphoreSharedPPC)
-UNDEFINED(ProcurePPC)
-UNDEFINED(VacatePPC)
 UNDEFINED(RawDoFmtPPC)
 UNDEFINED(PutPublicMsgPPC)
 UNDEFINED(AddUniquePortPPC)
 UNDEFINED(AddUniqueSemaphorePPC)
-UNDEFINED(IsExceptionMode)
 UNDEFINED(SystemStart)
-UNDEFINED(EndTask)
 
 const struct {
     WORD lvo;
@@ -138,7 +118,7 @@ const struct {
     { -756, L_AllocPrivateMem },
     { -762, L_FreePrivateMem },
     { -768, L_ResetPPC },
-    { -774, L_NewListdPPC },
+    { -774, L_NewListPPC },
     { -780, L_SetExceptPPC },
     { -786, L_ObtainSemaphoreSharedPPC },
     { -792, L_AttemptSemaphoreSharedPPC },

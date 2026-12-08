@@ -2,14 +2,13 @@
 #include <exec/types.h>
 #include <utility/tagitem.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include "../libfunc.h"
 
-ULONG L_GetTagDataPPC(struct PPCBase *PowerPCBase, ULONG tag, ULONG defaultValue, struct TagItem *tagList)
+ULONG L_GetTagDataPPC(struct PrivatePPCBase *PowerPCBase, ULONG tag, ULONG defaultValue, struct TagItem *tagList)
 {
-    struct TagItem *tagItem = FindTagItemPPC(tag, tagList);
+    struct TagItem *tagItem = L_FindTagItemPPC(PowerPCBase, tag, tagList);
 
     if (tagItem != NULL) return tagItem->ti_Data;
     else return defaultValue;

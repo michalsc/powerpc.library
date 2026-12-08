@@ -4,9 +4,9 @@
 #include <exec/lists.h>
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -26,7 +26,7 @@ APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG
         return NULL;
     }
 
-    ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+    L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
 
     /*
      * F4: A REQUEST THAT CAN NEVER FIT IN A PUDDLE GETS ITS OWN BLOCK, as one
@@ -44,14 +44,14 @@ APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG
         if ((memBlock = AllocVec68K(PowerPCBase, size+32, myHeader->ph_Requirements)) != NULL)
         {
             memBlock->ln_Type = NT_MEMORY;
-            AddHeadPPC((struct List*)&myHeader->ph_BlockList, memBlock);
+            L_AddHeadPPC(PowerPCBase, (struct List*)&myHeader->ph_BlockList, memBlock);
             mem = (APTR)((ULONG)memBlock + 32);
             (*((ULONG*)((ULONG)mem - 4))) = size + 32;
         }
     }
     else
     {
-        if (!(puddle = (struct MemHeader*)RemHeadPPC((struct List*)&myHeader->ph_PuddleList)))
+        if (!(puddle = (struct MemHeader*)L_RemHeadPPC(PowerPCBase, (struct List*)&myHeader->ph_PuddleList)))
         {
             if ((puddle = AllocVec68K(PowerPCBase, myHeader->ph_PuddleSize + sizeof(struct MemHeader), myHeader->ph_Requirements)) != NULL)
             {
@@ -70,7 +70,7 @@ APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG
         {
             if (!(mem = AllocatePPC(PowerPCBase, puddle, size + 32)))
             {
-                AddHeadPPC((struct List*)&myHeader->ph_PuddleList, (struct Node*)puddle);
+                L_AddHeadPPC(PowerPCBase, (struct List*)&myHeader->ph_PuddleList, (struct Node*)puddle);
 
                 if ((puddle = AllocVec68K(PowerPCBase, myHeader->ph_PuddleSize + sizeof(struct MemHeader), myHeader->ph_Requirements)) != NULL)
                 {
@@ -91,7 +91,7 @@ APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG
                 ULONG divider = (myHeader->ph_PuddleSize >> 8) & 0xffffff;
                 ULONG granularity = (puddle->mh_Free / divider) + 0x80;
                 puddle->mh_Node.ln_Pri = (UBYTE)granularity;
-                EnqueuePPC((struct List*)&myHeader->ph_PuddleList, (struct Node*)puddle);
+                L_EnqueuePPC(PowerPCBase, (struct List*)&myHeader->ph_PuddleList, (struct Node*)puddle);
             }
             if (mem)
             {
@@ -101,7 +101,7 @@ APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG
         }
     }
 
-    ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+    L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
 
     return mem;
 }

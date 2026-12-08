@@ -12,7 +12,7 @@
 
 #define DFUNC(x) x
 
-void L_Signal68K(struct PPCBase* PowerPCBase, struct Task* task, ULONG signals)
+void L_Signal68K(struct PrivatePPCBase* PowerPCBase, struct Task* task, ULONG signals)
 {
     struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;
     DFUNC(kprintf("[PPC] powerpc.library/mySignal68K(%08x, %08x)\n", task, signals));

@@ -5,7 +5,6 @@
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>

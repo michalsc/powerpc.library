@@ -5,11 +5,11 @@
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 
 #define DFUNC(x) x
@@ -20,14 +20,13 @@ LONG L_AddSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphor
 
     LONG result = 0;
 
-    if ((result = InitSemaphorePPC(SemaphorePPC)))
+    if ((result = L_InitSemaphorePPC(PowerPCBase, SemaphorePPC)))
     {
-        ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
+        L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
 
-        EnqueuePPC((struct List*)&PowerPCBase->pp_Semaphores, (struct Node*)SemaphorePPC);
+        L_EnqueuePPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Semaphores, (struct Node*)SemaphorePPC);
 
-        ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
-
+        L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
     }
 
     return result;

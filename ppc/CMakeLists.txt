@@ -71,9 +71,30 @@ add_executable(ppc_rom
   libfunc/attemptsemaphoreppc.c
   libfunc/addsemaphoreppc.c
   libfunc/remsemaphoreppc.c
+  libfunc/trysemaphoreppc.c
   libfunc/getmsgppc.c
   libfunc/putmsgppc.c
   libfunc/replymsgppc.c
+  libfunc/isexceptionmode.c
+  libfunc/waittime.c
+  libfunc/createmsgportppc.c
+  libfunc/deletemsgportppc.c
+  libfunc/locktasklist.c
+  libfunc/unlocktasklist.c
+  libfunc/addportppc.c
+  libfunc/remportppc.c
+  libfunc/findportppc.c
+  libfunc/waitportppc.c
+  libfunc/createtaskppc.c
+  libfunc/endtask.c
+  libfunc/deletetaskppc.c
+  libfunc/findtaskppc.c
+  libfunc/procureppc.c
+  libfunc/vacateppc.c
+  libfunc/setnicevalue.c
+  libfunc/settaskprippc.c
+  libfunc/allocprivatemem.c
+  libfunc/freeprivatemem.c
 )
 
 get_verstring(VERSTRING)

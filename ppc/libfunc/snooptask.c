@@ -4,9 +4,9 @@
 #include <exec/lists.h>
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 
@@ -22,11 +22,11 @@ ULONG L_SnoopTask(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist)
 
     if (mySnoop)
     {
-        if ((value = GetTagDataPPC(SNOOP_CODE, 0, taglist)) != 0)
+        if ((value = L_GetTagDataPPC(PowerPCBase, SNOOP_CODE, 0, taglist)) != 0)
         {
             mySnoop->sd_Code = (APTR)value;
-            mySnoop->sd_Data = GetTagDataPPC(SNOOP_DATA, 0, taglist);
-            mySnoop->sd_Type = GetTagDataPPC(SNOOP_TYPE, 0, taglist);
+            mySnoop->sd_Data = L_GetTagDataPPC(PowerPCBase, SNOOP_DATA, 0, taglist);
+            mySnoop->sd_Type = L_GetTagDataPPC(PowerPCBase, SNOOP_TYPE, 0, taglist);
 
             /*
              * T10, REVIEW-LIB.md: ONLY SNOOP_START AND SNOOP_EXIT ARE SNOOPS. The dispatch compares
@@ -43,11 +43,11 @@ ULONG L_SnoopTask(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist)
             }
             else
             {
-                ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+                L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
 
-                AddHeadPPC((struct List*)&PowerPCBase->pp_Snoop, (struct Node*)mySnoop);
+                L_AddHeadPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_Snoop, (struct Node*)mySnoop);
 
-                ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
+                L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSnoopList);
             }
         }
         else

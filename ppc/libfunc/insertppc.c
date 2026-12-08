@@ -8,9 +8,9 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
-void L_InsertPPC(struct PPCBase *, struct List *list, struct Node *node, struct Node *pred)
+void L_InsertPPC(struct PrivatePPCBase *, struct List *list, struct Node *node, struct Node *pred)
 {
     DFUNC(kprintf("[PPC] powerpc.library/InsertPPC(%08x, %08x, %08x)\n", list, node, pred));
 

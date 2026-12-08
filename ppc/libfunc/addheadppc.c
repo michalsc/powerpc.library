@@ -8,7 +8,7 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
+#define DFUNC(x) /* x */
 
 void L_AddHeadPPC(struct PPCBase *, struct List *list, struct Node *node)
 {

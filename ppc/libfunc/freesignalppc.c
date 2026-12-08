@@ -10,18 +10,16 @@
 
 #define DFUNC(x) x
 
-void L_FreeSignalPPC(struct PPCBase* PowerPCBase, LONG signum)
+void L_FreeSignalPPC(struct PrivatePPCBase* PowerPCBase, LONG signum)
 {
-    struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;
-
     DFUNC(kprintf("[PPC] powerpc.library/FreeSignalPPC(%08x)\n", signum));
 
     BYTE testSig = (BYTE)signum;
     
     if (!(testSig == -1))
     {
-        privPowerPCBase->pp_ThisPPCProc->tp_Task.tc_SigAlloc &= ~(1<<signum);
-        struct TaskLink* taskLink = &privPowerPCBase->pp_ThisPPCProc->tp_Link;
+        PowerPCBase->pp_ThisPPCProc->tp_Task.tc_SigAlloc &= ~(1<<signum);
+        struct TaskLink* taskLink = &PowerPCBase->pp_ThisPPCProc->tp_Link;
         taskLink->tl_Sig &= ~(1<<signum);
     }
 

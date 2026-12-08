@@ -87,7 +87,6 @@ static inline void wr8(uint32_t iobase, uint8_t value) {
 
 typedef void (*putc_func)(void *data, char c);
 
-
 char * strcpy(char *s1, const char *s2)
 {
     char *s = s1;
@@ -103,13 +102,12 @@ int strcmp(const char *s1, const char *s2)
     return ((*(unsigned char *)s1 < *(unsigned char *)s2) ? -1 : +1);
 }
 
-int int_strlen(char *buf)
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
+size_t strlen(const char * str)
 {
     int len = 0;
 
-    if (buf)
-        while(*buf++)
-            len++;
+    while (*str++) len++;
 
     return len;
 }
@@ -430,7 +428,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                 case 'f':
                     int_ftoa(tmpbuf, va_arg(args, double));
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     while (*str) {
                         putc_f(putc_data, *str++);
                     }
@@ -440,7 +438,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     value = va_arg(args, uintptr_t);
                     int_itoa(tmpbuf, 16, value, 1, 2*sizeof(uintptr_t), 2*sizeof(uintptr_t), big, 1, 0, sign);
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     while (*str) {
                         putc_f(putc_data, *str++);
                     }
@@ -469,7 +467,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     }
                     int_itoa(tmpbuf, 16, value, zero_pad, precision, size_mod, big, alternate_form, 0, sign);
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -501,7 +499,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     }
                     int_itoa(tmpbuf, 10, value, zero_pad, precision, size_mod, 0, alternate_form, 0, sign);
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -537,7 +535,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     else
                         int_itoa(tmpbuf, 10, ivalue, zero_pad, precision, size_mod, 0, alternate_form, 0, sign);
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -569,7 +567,7 @@ void vkprintf_pc(putc_func putc_f, void *putc_data, const char * restrict format
                     }
                     int_itoa(tmpbuf, 8, value, zero_pad, precision, size_mod, 0, alternate_form, 0, sign);
                     str = tmpbuf;
-                    size_mod -= int_strlen(str);
+                    size_mod -= strlen(str);
                     if (!leftalign)
                         while(size_mod-- > 0)
                             putc_f(putc_data, ' ');
@@ -900,4 +898,90 @@ void MergeIntMsgs(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port)
     CauseDECInterrupt(PowerPCBase);
 
     while (*((volatile UBYTE*)&PowerPCBase->pp_FlagPortInUse));
+}
+
+static void __attribute__((noreturn, used)) __calculator_stub()
+{
+asm("   .globl Calculator       \n"
+"Calculator:                    \n"
+"       mfctr   %r8             \n"
+"       li      %r9,32          \n"
+"       mtctr   %r9             \n"
+"       li      %r6,0           \n"
+"       mr.     %r3,%r3         \n"
+"                               \n"
+".DoCalcLoop:                   \n"
+"        bge-    .XNotNeg       \n"
+"                               \n"
+"        addc    %r4,%r4,%r4    \n"
+"        adde    %r3,%r3,%r3    \n"
+"        add     %r6,%r6,%r6    \n"
+"        b       .XWasNeg       \n"
+"                               \n" 
+".XNotNeg:                      \n"
+"        addc    %r4,%r4,%r4    \n"
+"        adde    %r3,%r3,%r3    \n"
+"        add     %r6,%r6,%r6    \n"
+"        cmplw   %r5,%r3        \n"
+"        bgt-    .SkipNext      \n"
+"                               \n" 
+".XWasNeg:                      \n"
+"        sub.    %r3,%r3,%r5    \n"
+"        addi    %r6,%r6,1      \n"
+".SkipNext:                     \n"
+"        bdnz+   .DoCalcLoop    \n"
+"                               \n"
+"        mtctr   %r8            \n"
+"        mr	     %r3,%r6        \n"
+"                               \n"
+"        blr                    \n"
+);
+    __builtin_unreachable();
+}
+
+static void __attribute__((noreturn, used)) __finalcalc_stub()
+{
+asm("   .globl FinalCalc                        \n"
+"FinalCalc:                                     \n"
+"       mfctr   %%r9                            \n"
+"       mtctr   %%r3                            \n"
+"       mr.     %%r3,%%r3                       \n"
+"       beq-    .TimeCalced                     \n"
+"                                               \n"
+".CalcLoop:                                     \n"
+"       addc    %%r5,%%r5,%%r6                  \n"
+"       addze   %%r4,%%r4                       \n"
+"       bdnz+   .CalcLoop                       \n"
+"                                               \n"
+".TimeCalced:                                   \n"
+"       addc    %%r5,%%r5,%%r7                  \n"
+"       addze   %%r4,%%r4                       \n"
+"                                               \n"
+"       stw     %%r4,%[WAITTIME_UPPER](%%r8)    \n"
+"       stw     %%r5,%[WAITTIME_LOWER](%%r8)    \n"
+"       mfctr   %%r9                            \n"
+"       blr                                     \n"
+:
+:[WAITTIME_UPPER]"i"(__builtin_offsetof(struct WaitTime, wt_TimeUpper)),
+ [WAITTIME_LOWER]"i"(__builtin_offsetof(struct WaitTime, wt_TimeLower))
+);
+    __builtin_unreachable();
+}
+
+STRPTR CopyStr(APTR source, APTR dest)
+{
+    ULONG offset = -1;
+
+    UBYTE* mySource = (UBYTE*)source;
+    UBYTE* myDest   = (UBYTE*)dest;
+
+    do
+    {
+        offset ++;
+        myDest[offset] = mySource[offset];
+    } while (mySource[offset]);
+
+    offset ++;
+
+    return &myDest[offset];
 }

@@ -3,10 +3,10 @@
 #include <exec/nodes.h>
 #include <exec/lists.h>
 #include <powerpc/powerpc.h>
-#include <powerpc/powerpc_protos.h>
 #include <powerpc/portsPPC.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
@@ -55,24 +55,24 @@ void L_ReplyMsgPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message)
              * the 68k branch above goes first, its frames taking no lock.
              * FIXES.md "#1 PART B DESIGNED", 1 Nov 2026.
              */
-            AddTailPPC(&myPort->mp_IntMsg, (struct Node*)message);
+            L_AddTailPPC(PowerPCBase, &myPort->mp_IntMsg, (struct Node*)message);
 
             if ((myPort->mp_Port.mp_SigTask) && (!(myPort->mp_Port.mp_Flags & PF_ACTION)))
             {
-                SignalPPC(myPort->mp_Port.mp_SigTask, (1 << myPort->mp_Port.mp_SigBit));
+                L_SignalPPC(PowerPCBase, myPort->mp_Port.mp_SigTask, (1 << myPort->mp_Port.mp_SigBit));
             }
             return;
         }
 
-        ObtainSemaphorePPC((struct SignalSemaphorePPC*)&myPort->mp_Semaphore);
+        L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&myPort->mp_Semaphore);
         MergeIntMsgs(PowerPCBase, myPort);              //a handler's messages first, as WarpOS (powerpc.p:12672-12697)
-        AddTailPPC((struct List*)&myPort->mp_Port.mp_MsgList, (struct Node*)message);
+        L_AddTailPPC(PowerPCBase, (struct List*)&myPort->mp_Port.mp_MsgList, (struct Node*)message);
 
         if ((myPort->mp_Port.mp_SigTask) && (!(myPort->mp_Port.mp_Flags & PF_ACTION)))
         {
-            SignalPPC(myPort->mp_Port.mp_SigTask, (1 << myPort->mp_Port.mp_SigBit));
+            L_SignalPPC(PowerPCBase, myPort->mp_Port.mp_SigTask, (1 << myPort->mp_Port.mp_SigBit));
         }
 
-        ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&myPort->mp_Semaphore);
+        L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&myPort->mp_Semaphore);
     }
 }

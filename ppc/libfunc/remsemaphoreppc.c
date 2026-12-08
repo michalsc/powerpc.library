@@ -5,11 +5,11 @@
 #include <exec/memory.h>
 #include <powerpc/powerpc.h>
 #include <powerpc/semaphoresPPC.h>
-#include <powerpc/powerpc_protos.h>
 #pragma pack(pop)
 
 #include <stddef.h>
 
+#include "../libfunc.h"
 #include "../support.h"
 
 #define DFUNC(x) x
@@ -19,10 +19,10 @@ void L_RemSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphor
     DFUNC(kprintf("[PPC] powerpc.library/RemSemaphorePPC(%08x)\n", SemaphorePPC));
 
     if (SemaphorePPC != NULL) {
-        ObtainSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
-        RemovePPC((struct Node*)SemaphorePPC);
-        ReleaseSemaphorePPC((struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
+        L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
+        L_RemovePPC(PowerPCBase, (struct Node*)SemaphorePPC);
+        L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemSemList);
 
-        FreeSemaphorePPC(SemaphorePPC);
+        L_FreeSemaphorePPC(PowerPCBase, SemaphorePPC);
     }
 }
