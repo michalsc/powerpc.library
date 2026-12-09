@@ -1645,12 +1645,16 @@ void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
 
         case VEC_PROGRAM:
         {
-            extern void* L_Super_Addr;
-            
-            if (iframe->if_Context.ec_GPR[4] == SUPERKEY && iframe->if_Context.ec_UPC.ec_SRR0 == (ULONG)&L_Super_Addr) {
+            extern UBYTE SuperLocation[];
+
+            /*
+                Super() is recognised by the address of the mfpvr in SuperTrap
+                alone. r0 = 0 is the key SuperTrap returns through "mr r3,r0".
+            */
+            if (iframe->if_Context.ec_UPC.ec_SRR0 == (ULONG)SuperLocation) {
                 iframe->if_Context.ec_UPC.ec_SRR0 += 4;
                 iframe->if_Context.ec_SRR1 &= ~MSR_PR;
-                iframe->if_Context.ec_GPR[3] = 0;
+                iframe->if_Context.ec_GPR[0] = 0;
             }
             else {
                 CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcProgram);
