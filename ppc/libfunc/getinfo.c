@@ -49,7 +49,7 @@ void L_GetInfo(struct PrivatePPCBase *PowerPCBase, struct TagItem *tagList)
                 tagItem->ti_Data = 0;   /* No user available MMU */
                 break;
             case GETINFO_BUSCLOCK:
-                asm volatile("mfspr %0, 904":"=r"(tagItem->ti_Data));
+                tagItem->ti_Data = base->pp_BusClock;   /* 4 * timebase frequency */
                 break;
             case GETINFO_CPUCLOCK:
                 /* TODO */

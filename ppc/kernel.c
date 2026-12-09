@@ -135,13 +135,20 @@ void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
     PowerPCBase->pp_LowActivityPri = PRI_MAXDIST;
     PowerPCBase->pp_CPUInfo = getPVR();
 
-    ULONG busclock = getCNTFRQ();
-    ULONG quantum = busclock / 200;   /* 5ms */
-    
+    /*
+        On Emu68 the timebase and the decrementer tick at CNTFRQ. WarpOS
+        defines them as ticking at bus clock / 4, and so do WaitTime,
+        GetSysTimePPC and the programs that compute times from
+        GETINFO_BUSCLOCK. The bus clock is therefore reported as 4 * CNTFRQ,
+        while the quantum is counted in timebase ticks.
+    */
+    ULONG tbclock = getCNTFRQ();
+    ULONG quantum = tbclock / 200;   /* 5ms */
+
     PowerPCBase->pp_LowActivityPriOffset = 0;
 
     PowerPCBase->pp_StdQuantum = quantum;
-    PowerPCBase->pp_BusClock = busclock;
+    PowerPCBase->pp_BusClock = 4 * tbclock;
 
     setDEC(PowerPCBase->pp_StdQuantum);
 }
