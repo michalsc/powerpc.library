@@ -166,6 +166,11 @@ asm volatile(
 "       mfspr   %%r3, %[BASEREG]                        \n" // Loads PowerPCBase
 "       bl      Exception_Entry                         \n"
 
+"       cmpwi   %%r3, 0                                 \n" // Exception_Entry asks for an I-cache flush?
+"       beq+    2f                                      \n"
+"       bl      FlushICache                             \n" // Yes: another task (or idle) resumes
+"2:                                                     \n"
+
 "       mfspr   %%r31, %[BASEREG]                       \n"
 "       lwz     %%r31, %[POWERPCBASE_THISPPCTASK](%%r31)\n"
 "       mr.     %%r31, %%r31                            \n"
@@ -200,7 +205,6 @@ asm volatile(
 "ExceptionExit:                                     \n"
 "       mr      %%r1, %%r31                         \n"
 "       bl      LoadFrame                           \n"
-"       bl      FlushICache                         \n"
 "       lwz     %%r0, %[if_context_cr](%%r1)        \n"
 "       mtcr    %%r0                                \n"
 "       lwz     %%r3, %[if_context_gpr3](%%r1)      \n"
@@ -227,8 +231,9 @@ void __attribute__((used)) __stub_icache_flush() {
 asm volatile(
 "       .globl FlushICache          \n"
 "FlushICache:                       \n"
-"       icbi    0, %%r0             \n" // On Emu68 it is sufficient to flush single cache line,
-"       blr                         \n" // since Emu68 will flush entire cache anyway
+"       icbi    0, %%r1             \n" // On Emu68 it is sufficient to flush single cache line,
+"       blr                         \n" // since Emu68 will flush entire cache anyway. r1 is
+                                          // used only as a valid, mapped address
 ::);
 }
 

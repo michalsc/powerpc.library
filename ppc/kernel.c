@@ -1589,7 +1589,11 @@ static void decAfterExternal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC*
     setDEC(want);
 }
 
-void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
+/*
+    Returns non-zero when the instruction cache has to be flushed before the
+    rfi, see the end of this function.
+*/
+ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
 {
     PowerPCBase->pp_ExceptionMode = -1;
 
@@ -1911,6 +1915,22 @@ void Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
     {
         decAfterExternal(PowerPCBase, taskAtEntry);
     }
+
+    /*
+        THE I-CACHE IS FLUSHED ONLY WHEN ANOTHER TASK (OR IDLE) RESUMES, as
+        the original kernel.s does: a program's first run (DispatchPPC), a
+        RunPPC waking a waiting task, a Run68K returning after a wait. An
+        exception that returns to the task it interrupted keeps the cache.
+        On Emu68 icbi drops translated code, so flushing on every exit threw
+        away the JIT cache at every decrementer tick and every syscall.
+
+        TODO: this is still more than needed. Code only changes when the
+        m68k side loads it, so flushing once per LoadSeg (a patched
+        dos.library LoadSeg on the m68k side, signalling the PPC), on RunPPC
+        and when a new PPC task is created should be sufficient, and task
+        switches would then not need to flush at all. Worth checking.
+    */
+    return PowerPCBase->pp_ThisPPCProc != taskAtEntry;
 }
 
 ULONG KSystemCall(struct PrivatePPCBase *PowerPCBase, struct SysCall *sc)
