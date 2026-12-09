@@ -1,6 +1,6 @@
 MEMORY
 {
-    ROM (rx) : ORIGIN = 0xfff00000, LENGTH = 64K
+    ROM (rx) : ORIGIN = 0xfff00000, LENGTH = 128K
     INV (rwx) : ORIGIN = 0xdeadbeef, LENGTH = 0
 }
 
@@ -31,7 +31,7 @@ SECTIONS
 
     .trailer :
     {
-        . = ALIGN(0x10000) - 4;
+        . = ALIGN(0x1000) - 4;
         LONG(-1)
     } > ROM = -1
 
