@@ -235,6 +235,9 @@ void MakeDecimal(struct RDFData* rdfData, BOOL sign, LONG value);
 LONG AdjustParam(struct RDFData* rdfData, ULONG flag);
 LONG AdjustParamInt(struct RDFData* rdfData);
 ULONG getNum(struct RDFData* rdfData);
+void FreeAllExcMem(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* myInfo);
+void AddExcList(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* excInfo, struct ExcData* newData, ULONG* currExc, ULONG flag);
+void LinkExcList(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* excInfo);
 
 #define NOSWITCH __attribute__((section(".text.noswitch")))
 

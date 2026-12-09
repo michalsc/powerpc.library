@@ -10,24 +10,22 @@
 #define UNDEFINED(name) \
     void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
 
-UNDEFINED(SetExcHandler)
-UNDEFINED(RemExcHandler)
+#define IGNORE(name) \
+    void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
+
+UNDEFINED(ChangeStack)
 UNDEFINED(SetHardware)
 UNDEFINED(ModifyFPExc)
-UNDEFINED(ChangeStack)
-UNDEFINED(SetExcMMU)
-UNDEFINED(ClearExcMMU)
-UNDEFINED(SetReplyPortPPC)
-UNDEFINED(SetScheduling)
-UNDEFINED(FindTaskByID)
-UNDEFINED(ResetPPC)
 UNDEFINED(SetExceptPPC)
-UNDEFINED(ObtainSemaphoreSharedPPC)
-UNDEFINED(AttemptSemaphoreSharedPPC)
+UNDEFINED(SystemStart)
+
 UNDEFINED(PutPublicMsgPPC)
 UNDEFINED(AddUniquePortPPC)
 UNDEFINED(AddUniqueSemaphorePPC)
-UNDEFINED(SystemStart)
+
+IGNORE(ResetPPC)
+IGNORE(SetExcMMU)
+IGNORE(ClearExcMMU)
 
 static const struct {
     WORD lvo;

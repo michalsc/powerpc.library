@@ -588,7 +588,9 @@ APTR AllocVec68K(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags)
 
 void FreeVec68K(struct PrivatePPCBase* PowerPCBase, APTR memBlock)
 {
-    L_Run68KLowLevel(PowerPCBase, (ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
+    if (memBlock) {
+        L_Run68KLowLevel(PowerPCBase, (ULONG)PowerPCBase, _LVOFreeVec32, 0, (ULONG)memBlock, 0, 0);
+    }
 }
 
 ULONG CheckExcSignal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* myTask, ULONG signal)
@@ -1110,4 +1112,75 @@ void PerformPad(struct RDFData* rdfData, ULONG flag, APTR (*putchproc)(APTR, UBY
         }
     }
     return;
+}
+
+void FreeAllExcMem(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* myInfo)
+{
+    /* No need to test NULL pointers, FreeVec68K does it */
+    FreeVec68K(PowerPCBase, myInfo->ei_MachineCheck);
+    FreeVec68K(PowerPCBase, myInfo->ei_DataAccess);
+    FreeVec68K(PowerPCBase, myInfo->ei_InstructionAccess);
+    FreeVec68K(PowerPCBase, myInfo->ei_Alignment);
+    FreeVec68K(PowerPCBase, myInfo->ei_Program);
+    FreeVec68K(PowerPCBase, myInfo->ei_FPUnavailable);
+    FreeVec68K(PowerPCBase, myInfo->ei_Decrementer);
+    FreeVec68K(PowerPCBase, myInfo->ei_SystemCall);
+    FreeVec68K(PowerPCBase, myInfo->ei_Trace);
+    FreeVec68K(PowerPCBase, myInfo->ei_PerfMon);
+    FreeVec68K(PowerPCBase, myInfo->ei_IABR);
+    FreeVec68K(PowerPCBase, myInfo->ei_Interrupt);
+}
+
+void AddExcList(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* excInfo, struct ExcData* newData, ULONG* currExc, ULONG flag)
+{
+    /*
+     * FILLS THE ENTRY AND RECORDS IT IN excInfo; LinkExcList below links it
+     * (E1, REVIEW-LIB.md). This added each entry to pp_ReadyExc at once.
+     * SetExcHandler's next AllocVec68K is a 68k round trip, so meanwhile the
+     * kernel's decrementer arm could move the entry onto a live list
+     * (kernel.c:338-362). If a later allocation failed, FreeAllExcMem freed
+     * it still linked, and the next exception of its type called its
+     * handler through freed memory. 17.15 has it (src_175/supportppc.c:781-788).
+     */
+    L_CopyMemPPC(PowerPCBase, (APTR)excInfo, (APTR)newData, sizeof(struct ExcData));
+    currExc[0] = (ULONG)newData;
+    newData->ed_ExcID = flag;
+    excInfo->ei_ExcData.ed_LastExc = newData;
+}
+
+void LinkExcList(struct PrivatePPCBase* PowerPCBase, struct ExcInfo* excInfo)
+{
+    /*
+     * EVERY ENTRY AT ONCE, AFTER THE LAST ALLOCATION (E1): one pp_Mutex
+     * section adds each entry AddExcList recorded to pp_ReadyExc, in
+     * SetExcHandler's allocation order, so pp_ReadyExc ends as it did.
+     * MATCHES WarpOS, which links only after every allocation succeeded,
+     * under FORBID (powerpc.p:11424-11428, InsExcHandler :2300), and
+     * 17.13b's .MakeLists under its atomic lock (ppcfunctions.p:9021-9035,
+     * :9077), onto the same pending list.
+     */
+    struct Node* entry[12];
+
+    entry[0]  = excInfo->ei_MachineCheck;
+    entry[1]  = excInfo->ei_DataAccess;
+    entry[2]  = excInfo->ei_InstructionAccess;
+    entry[3]  = excInfo->ei_Interrupt;
+    entry[4]  = excInfo->ei_Alignment;
+    entry[5]  = excInfo->ei_Program;
+    entry[6]  = excInfo->ei_FPUnavailable;
+    entry[7]  = excInfo->ei_Decrementer;
+    entry[8]  = excInfo->ei_SystemCall;
+    entry[9]  = excInfo->ei_Trace;
+    entry[10] = excInfo->ei_PerfMon;
+    entry[11] = excInfo->ei_IABR;
+
+    LockMutexPPC(&PowerPCBase->pp_Mutex);
+    for (int i = 0; i < 12; i++)
+    {
+        if (entry[i])
+        {
+            L_AddHeadPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_ReadyExc, entry[i]);
+        }
+    }
+    FreeMutexPPC(&PowerPCBase->pp_Mutex);
 }

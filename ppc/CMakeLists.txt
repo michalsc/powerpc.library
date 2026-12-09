@@ -100,6 +100,13 @@ add_executable(ppc_rom
   libfunc/putxmsgppc.c
   libfunc/setcache.c
   libfunc/rawdofmtppc.c
+  libfunc/setexchandler.c
+  libfunc/remexchandler.c
+  libfunc/setscheduling.c
+  libfunc/obtainsemaphoresharedppc.c
+  libfunc/attemptsemaphoresharedppc.c
+  libfunc/findtaskbyid.c
+  libfunc/setreplyportppc.c
 )
 
 get_verstring(VERSTRING)

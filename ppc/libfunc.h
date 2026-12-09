@@ -94,5 +94,12 @@ void L_FreeXMsgPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message);
 void L_PutXMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPort* port, struct Message* message);
 void L_SetCache(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR start, ULONG length);
 APTR L_RawDoFmtPPC(struct PrivatePPCBase* PowerPCBase, STRPTR formatstring, APTR datastream, APTR (*putchproc)(APTR, UBYTE), APTR putchdata);
+void L_RemExcHandler(struct PrivatePPCBase* PowerPCBase, APTR xlock);
+APTR L_SetExcHandler(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist);
+void L_SetScheduling(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist);
+void L_ObtainSemaphoreSharedPPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
+LONG L_AttemptSemaphoreSharedPPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
+struct TaskPPC* L_FindTaskByID(struct PrivatePPCBase* PowerPCBase, LONG id);
+struct MsgPortPPC* L_SetReplyPortPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message, struct MsgPortPPC* port);
 
 #endif /* __LIBFUNC_H */
