@@ -266,13 +266,13 @@ static inline ULONG getLeadZ(ULONG value) {
     return value;
 }
 
+/* Unsigned 32x32 -> 64 bit multiply. GCC emits mullw + mulhwu for this. */
 static inline void mulInt64(struct UInt64* myint64, ULONG value1, ULONG value2)
 {
-    ULONG tmp;
-    asm volatile("mullw %0, %1, %2":"=r"(tmp):"r"(value1), "r"(value2));
-    myint64->ui_Low = tmp;
-    asm volatile("mulhw %0, %1, %2":"=r"(tmp):"r"(value1), "r"(value2));
-    myint64->ui_High = tmp;
+    uint64_t result = (uint64_t)value1 * value2;
+
+    myint64->ui_High = (ULONG)(result >> 32);
+    myint64->ui_Low  = (ULONG)result;
 }
 
 static inline void CallTaskHook(APTR code, ULONG toc)
