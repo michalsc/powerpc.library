@@ -110,5 +110,9 @@ void L_ObtainSemaphoreSharedPPC(struct PrivatePPCBase* PowerPCBase, struct Signa
 LONG L_AttemptSemaphoreSharedPPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 struct TaskPPC* L_FindTaskByID(struct PrivatePPCBase* PowerPCBase, LONG id);
 struct MsgPortPPC* L_SetReplyPortPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message, struct MsgPortPPC* port);
+LONG L_PutPublicMsgPPC(struct PrivatePPCBase* PowerPCBase, STRPTR portname, struct Message* message);
+LONG L_AddUniquePortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
+LONG L_AddUniqueSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
+ULONG L_SetHardware(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR param);
 
 #endif /* __LIBFUNC_H */

@@ -23,14 +23,10 @@
     void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
 
 UNDEFINED(ChangeStack)
-UNDEFINED(SetHardware)
 UNDEFINED(ModifyFPExc)
 UNDEFINED(SetExceptPPC)
 UNDEFINED(SystemStart)
 
-UNDEFINED(PutPublicMsgPPC)
-UNDEFINED(AddUniquePortPPC)
-UNDEFINED(AddUniqueSemaphorePPC)
 
 IGNORE(ResetPPC)
 IGNORE(SetExcMMU)

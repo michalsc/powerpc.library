@@ -89,6 +89,10 @@ add_executable(ppc_rom
   libfunc/locktasklist.c
   libfunc/unlocktasklist.c
   libfunc/addportppc.c
+  libfunc/putpublicmsgppc.c
+  libfunc/adduniqueportppc.c
+  libfunc/adduniquesemaphoreppc.c
+  libfunc/sethardware.c
   libfunc/remportppc.c
   libfunc/findportppc.c
   libfunc/waitportppc.c
