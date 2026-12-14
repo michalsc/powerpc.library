@@ -365,6 +365,44 @@ APTR L_AddTask(REGARG(struct Task *task, "a1"), REGARG(APTR initialPC, "a2"), RE
     return AddTask_ptr(task, initialPC, finalPC, SysBase);
 }
 
+static const char CrashMessage[] =
+    "Task name: '%s'  Task address: %08lx\n"
+    "Exception: %s\n\n"
+    "SRR0: %08lx    SRR1:  %08lx    DAR:   %08lx    DSISR: %08lx\n"
+    "CR:   %08lx    XER:   %08lx    LR:    %08lx    CTR:   %08lx\n"
+    "FPSCR: %08lx\n\n"
+    "R0-R3:   %08lx %08lx %08lx %08lx\n"
+    "R4-R7:   %08lx %08lx %08lx %08lx\n"
+    "R8-R11:  %08lx %08lx %08lx %08lx\n"
+    "R12-R15: %08lx %08lx %08lx %08lx\n"
+    "R16-R19: %08lx %08lx %08lx %08lx\n"
+    "R20-R23: %08lx %08lx %08lx %08lx\n"
+    "R24-R27: %08lx %08lx %08lx %08lx\n"
+    "R28-R31: %08lx %08lx %08lx %08lx\n\n";
+
+static const char CrashShort[] = "PPC task %08lx: %s exception at %08lx\n";
+
+static const char *ExceptionName(ULONG excNum)
+{
+    switch (excNum)
+    {
+        case 0x01: return "System Reset";
+        case 0x02: return "Machine Check";
+        case 0x03: return "Data Storage";
+        case 0x04: return "Instruction Storage";
+        case 0x05: return "External Interrupt";
+        case 0x06: return "Alignment";
+        case 0x07: return "Program";
+        case 0x08: return "FP Unavailable";
+        case 0x09: return "Decrementer";
+        case 0x0c: return "System Call";
+        case 0x0d: return "Trace";
+        case 0x0e: return "FP Assist";
+        case 0x0f: return "Performance Monitor";
+        default:   return "Unknown";
+    }
+}
+
 void powerpc_proc()
 {
     struct ExecBase *SysBase = *(struct ExecBase **)4UL;
@@ -435,6 +473,9 @@ void powerpc_proc()
             patches the library functions at PPCBase and calls back sending a 
             XMessage signalling the pp_WaitingTask with pp_WaitingTaskBit signal
     */
+
+    /* Crash report buffer, filled by the PPC kernel in CommonExcError */
+    PowerPCBase->pp_CrashInfo = AllocVec(sizeof(struct PPCCrashInfo), MEMF_PUBLIC | MEMF_CLEAR);
 
     bug("[PPC.m68k] Ringing on doorbell to wake up PPC...\n");
 
@@ -617,72 +658,51 @@ void powerpc_proc()
                     }
                     case ID_CRSH:
                     {
-                        //struct DosLibrary* DOSBase = PowerPCBase->pp_PowerPCBase.PPC_DosLib;
-                        FreeMsgFrame(PowerPCBase, msgFrame);
-                        #if 0
-                        BPTR excWindow;
-                        if (!(excWindow = Open("CON:0/20/680/250/PowerPC Exception/AUTO/CLOSE/WAIT/INACTIVE", MODE_NEWFILE)))
-                        {
-                            PrintError(SysBase, "PPC crashed but could not output crash window");
-                            break;
-                        }
-                        if(!(*((ULONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x100)))))
-                        {
-                            *((ULONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x100))) = (ULONG)&msgPanic;
-                        }
-                        ULONG* errorData = (ULONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x100));
-                        errorData[2] = ExcStrings[(errorData[2])];
+                        struct PPCCrashInfo *ci = PowerPCBase->pp_CrashInfo;
+                        ULONG task   = msgFrame->mf_Arg[0];
+                        ULONG excNum = msgFrame->mf_Arg[1];
+                        ULONG srr0   = msgFrame->mf_Arg[2];
 
-                        VFPrintf(excWindow, (STRPTR)&CrashMessage, (LONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x100)));
-    #ifdef DEBUG
-                        RawDoFmt((STRPTR)&CrashMessage, (APTR)errorData, &DPutChProc, (APTR)SysBase);
-    #endif
-                        switch (*((ULONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x14c))))
+                        FreeMsgFrame(PowerPCBase, msgFrame);
+
+                        BPTR win = Open((CONST_STRPTR)"CON:0/20/680/250/PowerPC Exception/AUTO/CLOSE/WAIT/INACTIVE", MODE_NEWFILE);
+
+                        if ((ci) && (ci->ci_Busy) && (ci->ci_Task == task))
                         {
-                            case ERR_ESEM:
-                            {
-                                PrintError(SysBase, "PPC Semaphore in illegal state");
-                                D(("PPC Semaphore in illegal state\n"));
-                                break;
-                            }
-                            case ERR_EFIF:
-                            {
-                                PrintError(SysBase, "PPC received an illegal command packet");
-                                D(("PPC received an illegal command packet\n"));
-                                break;
-                            }
-                            case ERR_ESNC:
-                            {
-                                PrintError(SysBase, "Async Run68K function not supported");
-                                D(("Async Run68K function not supported\n"));
-                                break;
-                            }
-                            case ERR_EMEM:
-                            {
-                                PrintError(SysBase, "PPC CPU ran out of memory");
-                                D(("PPC CPU ran out of memory\n"));
-                                break;
-                            }
-                            case ERR_ECOR:
-                            {
-                                PrintError(SysBase, "PPC Memory corruption detected during freeing");
-                                D(("PPC Memory corruption detected during freeing\n"));
-                                break;
-                            }
-                            case ERR_ETIM:
-                            {
-                                PrintError(SysBase, "PPC timed out while waiting on 68K");
-                                D(("PPC timed out while waiting on 68K\n"));
-                                break;
-                            }
-                            case ERR_R68K:
-                            {
-                                PrintError(SysBase, "Illegal Run68K function execution detected");
-                                D(("Illegal Run68K function execution detected\n"));
-                                break;
-                            }
+                            struct EXCContext *ec = &ci->ci_Context;
+                            ULONG args[13 + 32];
+                            ULONG i = 0;
+
+                            args[i++] = ci->ci_TaskName ? ci->ci_TaskName : (ULONG)"(none)";
+                            args[i++] = task;
+                            args[i++] = (ULONG)ExceptionName(ci->ci_ExcNum);
+                            args[i++] = ec->ec_UPC.ec_SRR0;
+                            args[i++] = ec->ec_SRR1;
+                            args[i++] = ec->ec_DAR;
+                            args[i++] = ec->ec_DSISR;
+                            args[i++] = ec->ec_CR;
+                            args[i++] = ec->ec_XER;
+                            args[i++] = ec->ec_LR;
+                            args[i++] = ec->ec_CTR;
+                            args[i++] = ec->ec_FPSCR;
+                            for (ULONG r = 0; r < 32; r++)
+                                args[i++] = ec->ec_GPR[r];
+
+                            if (win) VFPrintf(win, (CONST_STRPTR)CrashMessage, (APTR)args);
+                            kprintf(CrashMessage, args);
+
+                            __asm__ __volatile__("nop" ::: "memory");   /* reads done before the buffer is handed back */
+                            ci->ci_Busy = 0;
                         }
-                            #endif
+                        else
+                        {
+                            /* Crash while the previous report was still being printed: the essentials only */
+                            ULONG args[] = { task, (ULONG)ExceptionName(excNum), srr0 };
+                            if (win) VFPrintf(win, (CONST_STRPTR)CrashShort, (APTR)args);
+                            kprintf(CrashShort, args);
+                        }
+
+                        if (win) Close(win);
                         break;
                     }
                     default:

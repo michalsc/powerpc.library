@@ -240,6 +240,8 @@ static BOOL excTimedDue(struct ExcData* excData, struct iframe* iframe)
     return TRUE;
 }
 
+void CommonExcError(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe);
+
 ULONG CommonExcHandler(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe, struct List* excList)
 {
     struct ExcData* nxtNode;
@@ -285,7 +287,7 @@ ULONG CommonExcHandler(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe
 
     if ((status == EXCRETURN_NORMAL) && (iframe->if_Context.ec_ExcID != EXCF_DACCESS))
     {
-        //CommonExcError(PowerPCBase, iframe);
+        CommonExcError(PowerPCBase, iframe);
     }
     return status;              /* the DSI case asks: ABORT claimed the fault */
 }
@@ -1878,10 +1880,53 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
             kprintf("[PPC] SystemCall(%08x)\n", sc.u32);
             iframe->if_Context.ec_GPR[3] = KSystemCall(PowerPCBase, sc.sc);
             #endif
+            break;
         }
+
+        case VEC_DATASTORAGE:
+        {
+            /* CommonExcHandler leaves the DSI to the caller: ABORT means a handler fixed it */
+            if (CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcDAccess) != EXCRETURN_ABORT)
+            {
+                CommonExcError(PowerPCBase, iframe);
+            }
+            break;
+        }
+
+        case VEC_INSTSTORAGE:
+        {
+            CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcIAccess);
+            break;
+        }
+
+        case VEC_ALIGNMENT:
+        {
+            CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcAlign);
+            break;
+        }
+
+        case VEC_FPUNAVAILABLE:
+        {
+            CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcFPUn);
+            break;
+        }
+
+        case VEC_MACHINECHECK:
+        {
+            CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcMCheck);
+            break;
+        }
+
+        case VEC_TRACE:
+        {
+            CommonExcHandler(PowerPCBase, iframe, (struct List*)&PowerPCBase->pp_ExcTrace);
+            break;
+        }
+
         default:
         {
-            //CommonExcError(PowerPCBase, iframe);
+            CommonExcError(PowerPCBase, iframe);
+            break;
         }
     }
 
@@ -2001,99 +2046,74 @@ void KSendMsgFramePPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* msgFr
     xring_kick_m68k();
 }
 
-#if 0
-
 /********************************************************************************************
 *
-*     Entry point to print an exception error in a window.
+*   An exception nobody claimed: report it to the m68k side and remove the task.
 *
 *********************************************************************************************/
 
-PPCKERNEL void CommonExcError(__reg("r3") struct PrivatePPCBase* PowerPCBase, __reg("r4") struct iframe* iframe)
+void CommonExcError(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe)
 {
-    if ((iframe->if_Context.ec_ExcID == EXCF_INTERRUPT) || (iframe->if_Context.ec_ExcID == EXCF_DECREMENTER)
-     || (iframe->if_Context.ec_ExcID == EXCF_TRACE)     || (iframe->if_Context.ec_ExcID == EXCF_PERFMON))
+    ULONG id = iframe->if_Context.ec_ExcID;
+
+    /* These lists are walked on every pass; nothing claiming them is no error */
+    if ((id == EXCF_INTERRUPT) || (id == EXCF_DECREMENTER) || (id == EXCF_TRACE) || (id == EXCF_PERFMON))
     {
         return;
     }
 
-    ULONG* errorData = (ULONG*)(PowerPCBase->pp_PPCMemBase + (ULONG)(FIFO_END + 0x100));
-    errorData[0]  = (ULONG)PowerPCBase->pp_ThisPPCProc->tp_Task.tc_Node.ln_Name;
-    errorData[1]  = (ULONG)PowerPCBase->pp_ThisPPCProc;
-    errorData[2]  = iframe->if_ExcNum;
-    errorData[3]  = iframe->if_Context.ec_UPC.ec_SRR0;
-    errorData[4]  = iframe->if_Context.ec_SRR1;
-    errorData[5]  = getMSR();
-    errorData[6]  = getHID0();
-    errorData[7]  = getPVR();
-    errorData[8]  = iframe->if_Context.ec_DAR;
-    errorData[9]  = iframe->if_Context.ec_DSISR;
-    errorData[10] = getSDR1();
-    errorData[11] = getDEC();
-    errorData[12] = getTBU();
-    errorData[13] = getTBL();
-    errorData[14] = iframe->if_Context.ec_XER;
-    errorData[15] = iframe->if_Context.ec_CR;
-    errorData[16] = iframe->if_Context.ec_FPSCR;
-    errorData[17] = iframe->if_Context.ec_LR;
-    errorData[18] = iframe->if_Context.ec_CTR;
-    errorData[19] = iframe->if_Context.ec_GPR[0];
-    errorData[20] = iframe->if_Context.ec_GPR[1];
-    errorData[21] = iframe->if_Context.ec_GPR[2];
-    errorData[22] = iframe->if_Context.ec_GPR[3];
-    errorData[23] = iframe->if_BATs[0].ba_ibatu;;
-    errorData[24] = iframe->if_BATs[0].ba_ibatl;
-    errorData[25] = iframe->if_Context.ec_GPR[4];
-    errorData[26] = iframe->if_Context.ec_GPR[5];
-    errorData[27] = iframe->if_Context.ec_GPR[6];
-    errorData[28] = iframe->if_Context.ec_GPR[7];
-    errorData[29] = iframe->if_BATs[1].ba_ibatu;
-    errorData[30] = iframe->if_BATs[1].ba_ibatl;
-    errorData[31] = iframe->if_Context.ec_GPR[8];
-    errorData[32] = iframe->if_Context.ec_GPR[9];
-    errorData[33] = iframe->if_Context.ec_GPR[10];
-    errorData[34] = iframe->if_Context.ec_GPR[11];
-    errorData[35] = iframe->if_BATs[2].ba_ibatu;
-    errorData[36] = iframe->if_BATs[2].ba_ibatl;
-    errorData[37] = iframe->if_Context.ec_GPR[12];
-    errorData[38] = iframe->if_Context.ec_GPR[13];
-    errorData[39] = iframe->if_Context.ec_GPR[14];
-    errorData[40] = iframe->if_Context.ec_GPR[15];
-    errorData[41] = iframe->if_BATs[3].ba_ibatu;
-    errorData[42] = iframe->if_BATs[3].ba_ibatl;
-    errorData[43] = iframe->if_Context.ec_GPR[16];
-    errorData[44] = iframe->if_Context.ec_GPR[17];
-    errorData[45] = iframe->if_Context.ec_GPR[18];
-    errorData[46] = iframe->if_Context.ec_GPR[19];
-    errorData[47] = iframe->if_BATs[0].ba_dbatu;
-    errorData[48] = iframe->if_BATs[0].ba_dbatl;
-    errorData[49] = iframe->if_Context.ec_GPR[20];
-    errorData[50] = iframe->if_Context.ec_GPR[21];
-    errorData[51] = iframe->if_Context.ec_GPR[22];
-    errorData[52] = iframe->if_Context.ec_GPR[23];
-    errorData[53] = iframe->if_BATs[1].ba_dbatu;
-    errorData[54] = iframe->if_BATs[1].ba_dbatl;
-    errorData[55] = iframe->if_Context.ec_GPR[24];
-    errorData[56] = iframe->if_Context.ec_GPR[25];
-    errorData[57] = iframe->if_Context.ec_GPR[26];
-    errorData[58] = iframe->if_Context.ec_GPR[27];
-    errorData[59] = iframe->if_BATs[2].ba_dbatu;
-    errorData[60] = iframe->if_BATs[2].ba_dbatl;
-    errorData[61] = iframe->if_Context.ec_GPR[28];
-    errorData[62] = iframe->if_Context.ec_GPR[29];
-    errorData[63] = iframe->if_Context.ec_GPR[30];
-    errorData[64] = iframe->if_Context.ec_GPR[31];
-    errorData[65] = iframe->if_BATs[3].ba_dbatu;
-    errorData[66] = iframe->if_BATs[3].ba_dbatl;
+    struct TaskPPC* crashTask = PowerPCBase->pp_ThisPPCProc;
+    struct PPCCrashInfo* ci = PowerPCBase->pp_CrashInfo;
+
+    /*
+        One full report at a time. A crash before the m68k has printed the previous
+        one is still reported, with the essentials carried in the frame below.
+        The ring push in KSendMsgFramePPC releases the buffer contents.
+    */
+    if ((ci) && (!ci->ci_Busy))
+    {
+        ci->ci_Task     = (ULONG)crashTask;
+        ci->ci_TaskName = (crashTask) ? (ULONG)crashTask->tp_Task.tc_Node.ln_Name : 0;
+        ci->ci_ExcNum   = iframe->if_ExcNum;
+        L_CopyMemPPC(PowerPCBase, &iframe->if_Context, &ci->ci_Context, sizeof(struct EXCContext));
+        ci->ci_Busy     = 1;
+    }
 
     struct MsgFrame* myFrame = KCreateMsgFramePPC(PowerPCBase);
     myFrame->mf_Identifier = ID_CRSH;
+    myFrame->mf_Arg[0] = (ULONG)crashTask;
+    myFrame->mf_Arg[1] = iframe->if_ExcNum;
+    myFrame->mf_Arg[2] = iframe->if_Context.ec_UPC.ec_SRR0;
     KSendMsgFramePPC(PowerPCBase, myFrame);
 
-    PowerPCBase->pp_ThisPPCProc->tp_Task.tc_State = TS_REMOVED;
-    PowerPCBase->pp_ThisPPCProc->tp_Flags |= TASKPPCF_CRASHED;
-    RemovePPC((struct Node*)PowerPCBase->pp_ThisPPCProc->tp_TaskPtr);
+    /*
+        Tell the 68k mirror, if the task has one. For a task started by RunPPC it is
+        the caller, waiting in WaitForPPC: RunPPC returns PPERR_MISCERR and the
+        mirror is removed, so the next RunPPC starts a fresh PPC task. A mirror the
+        master process created for a PPC-created task ends, as on ID_END.
+    */
+    struct MsgPort* mirrorPort = (crashTask) ? ((struct PrivateTask*)crashTask)->pt_MirrorPort : NULL;
+
+    if (mirrorPort)
+    {
+        struct MsgFrame* failFrame = KCreateMsgFramePPC(PowerPCBase);
+        failFrame->mf_Identifier = ID_FAIL;
+        failFrame->mf_MirrorPort = mirrorPort;
+        failFrame->mf_PPCTask    = crashTask;
+        KSendMsgFramePPC(PowerPCBase, failFrame);
+    }
+
+    if (crashTask)          /* with no task there is nothing to tear down */
+    {
+        crashTask->tp_Task.tc_State = TS_REMOVED;
+        crashTask->tp_Flags |= TASKPPCF_CRASHED;
+        if (crashTask->tp_TaskPtr)
+        {
+            RemovePPC((struct Node*)crashTask->tp_TaskPtr);
+            crashTask->tp_TaskPtr = NULL;
+            PowerPCBase->pp_NumAllTasks -= 1;
+        }
+    }
+
     SwitchPPC(PowerPCBase, iframe);
 }
-
-#endif

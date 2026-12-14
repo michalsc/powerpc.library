@@ -31,6 +31,15 @@
 #define PPC_VERSION      17
 #define PPC_REVISION     15
 
+/* Crash report, written by the PPC kernel, printed and released by the m68k side */
+struct PPCCrashInfo {
+    volatile ULONG      ci_Busy;        /* PPC sets it when filled, m68k clears it after printing */
+    ULONG               ci_Task;        /* struct TaskPPC * */
+    ULONG               ci_TaskName;
+    ULONG               ci_ExcNum;      /* vector >> 8 */
+    struct EXCContext   ci_Context;     /* SRR0, SRR1, DAR, DSISR, CR, CTR, LR, XER, FPSCR, GPR[32], FPR[32] */
+};
+
 struct PrivatePPCBase {
     struct PPCBase      pp_Public;
     struct MinList      pp_MirrorList;
@@ -115,6 +124,9 @@ struct PrivatePPCBase {
 
     /* Placeholder for NULL-Task context */
     APTR                pp_iFrame;
+
+    /* Crash report buffer, allocated by the m68k side */
+    struct PPCCrashInfo *pp_CrashInfo;
     ULONG               pp_pvr;
 
     struct MsgPortPPC*  pp_CurrentPort;
