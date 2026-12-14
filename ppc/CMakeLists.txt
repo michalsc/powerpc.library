@@ -93,6 +93,7 @@ add_executable(ppc_rom
   libfunc/adduniqueportppc.c
   libfunc/adduniquesemaphoreppc.c
   libfunc/sethardware.c
+  libfunc/systemstart.c
   libfunc/remportppc.c
   libfunc/findportppc.c
   libfunc/waitportppc.c

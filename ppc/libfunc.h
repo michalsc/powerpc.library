@@ -114,5 +114,6 @@ LONG L_PutPublicMsgPPC(struct PrivatePPCBase* PowerPCBase, STRPTR portname, stru
 LONG L_AddUniquePortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
 LONG L_AddUniqueSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 ULONG L_SetHardware(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR param);
+void L_SystemStart(struct PrivatePPCBase* PowerPCBase);
 
 #endif /* __LIBFUNC_H */

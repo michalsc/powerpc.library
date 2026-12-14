@@ -24,6 +24,7 @@
 #include <dos/dos.h>
 #include <dos/dostags.h>
 #include <powerpc/powerpc.h>
+#include <powerpc/tasksPPC.h>
 
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -404,6 +405,36 @@ static const char *ExceptionName(ULONG excNum)
     }
 }
 
+struct TaskPPC* L_CreatePPCTask(REGARG(struct TagItem* TagItems, "a0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"));
+
+/*
+    Starts Kryten, the PPC cleanup task (SystemStart). It runs in a process of its
+    own because CreatePPCTask goes through RunPPC and the PPC side allocates with
+    68k round trips that the master process serves -- the master process cannot
+    wait in RunPPC itself. When this process ends, its RunPPC mirror ends with it
+    (RemTask patch), and Kryten frees that PPC task like any other.
+*/
+static void KrytenStarter(void)
+{
+    struct ExecBase *SysBase = *(struct ExecBase **)4UL;
+    struct PrivatePPCBase *PowerPCBase = *(struct PrivatePPCBase **)GLOBAL_PPCBASE;
+
+    (void)SysBase;
+
+    struct TagItem tags[] = {
+        { TASKATTR_CODE,   *(ULONG *)((ULONG)PowerPCBase + _LVOSystemStart + 2) },
+        { TASKATTR_NAME,   (ULONG)"Kryten" },
+        { TASKATTR_R3,     (ULONG)PowerPCBase },
+        { TASKATTR_SYSTEM, TRUE },
+        { TAG_DONE,        0UL }
+    };
+
+    if (!L_CreatePPCTask(tags, PowerPCBase))
+    {
+        bug("[PPC.m68k] Error setting up Kryten PPC process\n");
+    }
+}
+
 void powerpc_proc()
 {
     struct ExecBase *SysBase = *(struct ExecBase **)4UL;
@@ -490,6 +521,19 @@ void powerpc_proc()
     Wait(SIGF_SINGLE);
 
     bug("[PPC.m68k] Interrupt received\n");
+
+    {
+        static const char *name = "Kryten starter";
+        const struct TagItem krytenTags[] = {
+            { NP_Entry,     (ULONG)KrytenStarter },
+            { NP_Name,      (ULONG)name },
+            { NP_WindowPtr, -1 },
+            { NP_StackSize, 0x4000 },
+            { TAG_DONE,     0UL },
+        };
+
+        CreateNewProc(krytenTags);
+    }
 
     bug("[PPC.m68k] Entering main loop\n");
 

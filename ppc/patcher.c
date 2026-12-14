@@ -25,7 +25,6 @@
 UNDEFINED(ChangeStack)
 UNDEFINED(ModifyFPExc)
 UNDEFINED(SetExceptPPC)
-UNDEFINED(SystemStart)
 
 
 IGNORE(ResetPPC)
