@@ -134,8 +134,9 @@ void MirrorTask(void)
                     SendMsgFrame(PowerPCBase, doneFrame);
                     FreeMsgFrame(PowerPCBase, myFrame);
                 }
-                else if (myFrame->mf_Identifier == ID_END)
+                else if ((myFrame->mf_Identifier == ID_END) || (myFrame->mf_Identifier == ID_FAIL))
                 {
+                    /* ID_FAIL: the PPC task crashed, its mirror ends the same way */
                     FreeMsgFrame(PowerPCBase, myFrame);
 
                     /* take the entry registered above back out, so the list

@@ -226,6 +226,7 @@
 #define ID_CRSH                 0x43525348
 #define ID_DNLL                 0x444E4C4C
 #define ID_XPPC                 0x58505043
+#define ID_FAIL                 0x4641494C      /* the PPC task crashed: sent to its 68k mirror */
 
 #define STATUS_INIT             0x494E4954
 #define STATUS_READY            0x52454459

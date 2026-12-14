@@ -122,6 +122,17 @@ LONG L_WaitForPPC(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivateP
                     FreeMsgFrame(PowerPCBase, myFrame);
                     return (PPERR_SUCCESS);
                 }
+                else if (myFrame->mf_Identifier == ID_FAIL)
+                {
+                    /*
+                        The PPC task crashed (CommonExcError, kernel.c). Drop the mirror,
+                        without sending ID_END back to a task that is gone, and fail the
+                        call; the next RunPPC of this process starts a fresh PPC task.
+                    */
+                    FreeMsgFrame(PowerPCBase, myFrame);
+                    commonRemTask(NULL, 1, SysBase);
+                    return (PPERR_MISCERR);
+                }
                 else if (myFrame->mf_Identifier == ID_END)
                 {
                     FreeMsgFrame(PowerPCBase, myFrame);

@@ -43,11 +43,12 @@ int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
             {
                 case ID_T68K:
                 case ID_END:
+                case ID_FAIL:
                 {
                     struct MsgPort* mirrorPort;
                     if (mirrorPort = msgFrame->mf_MirrorPort)
                     {
-                        if (msgFrame->mf_Identifier != ID_END)
+                        if (msgFrame->mf_Identifier == ID_T68K)
                         {
                             /* assign, keeping the mirror's port bit -- as
                                 * Sonnet's MsgT68k does from the same place,
