@@ -22,5 +22,5 @@ ULONG L_GetCPU(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 
     DFUNC(bug("[PPC] powerpc.library/GetCPU()\n"));
 
-    return CPUF_EMU68;
+    return CPUF_EMU68 | CPUF_G3;
 }
