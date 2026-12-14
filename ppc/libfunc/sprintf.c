@@ -14,11 +14,12 @@
 #include <powerpc/powerpc.h>
 #pragma pack(pop)
 
+#include "../libfunc.h"
 #include "../support.h"
 
-void L_SPrintF(struct PPCBase *, STRPTR format_string, APTR args)
+void L_SPrintF(struct PrivatePPCBase* PowerPCBase, STRPTR Formatstring, APTR Values)
 {
-    (void)format_string;
-    (void)args;
-
+    L_Run68KLowLevel(PowerPCBase, (ULONG)PowerPCBase, (LONG)_LVOSprintF68K,
+                        (ULONG)Formatstring, (ULONG)Values, 0, 0);
+	return;
 }
