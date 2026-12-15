@@ -36,7 +36,7 @@ const struct Resident RomTag __attribute__((used)) = {
     RTC_MATCHWORD,
     (struct Resident *)&RomTag,
     (APTR)&rom_end,
-    RTF_COLDSTART,
+    0,  /* Initialize on OpenLibrary, after the boot device is selected. */
     PPC_VERSION,
     NT_LIBRARY,
     PPC_PRIORITY,
