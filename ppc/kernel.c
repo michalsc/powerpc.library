@@ -206,7 +206,7 @@ void Start()
 
     kprintf("[PPC] Packet sent\n");
 
-    while(1) { asm volatile(".long 0x7c20007c" ::: "memory"); }   /* waitrsv translating to wfe */;
+    while(1) { asm volatile(".long 0x7c00007c" ::: "memory"); }   /* wait */
 }
 
 void InsertOnPri(struct PrivatePPCBase* PowerPCBase, struct List* list, struct TaskPPC* myTask)
@@ -1333,6 +1333,18 @@ void SwitchPPC(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe)
         }
         else if (currTask->tp_Task.tc_State == TS_CHANGING)
         {
+            /*
+                The signal it is about to wait for may have come in after WaitPPC
+                tested tc_SigRecvd and before it stored TS_CHANGING: HandleMsgs set
+                TS_RUN, which WaitPPC then overwrote. Parked now, the task would only
+                be woken by the next TaskCheck, up to a quantum later. Keep it running.
+            */
+            if (currTask->tp_Task.tc_SigWait & currTask->tp_Task.tc_SigRecvd)
+            {
+                currTask->tp_Task.tc_State = TS_RUN;
+                break;
+            }
+
             currTask->tp_Task.tc_State = TS_WAIT;
             /*
              * WHEN THE WAIT BEGINS, powerpc.p:4930-4933 "mftbl r4 /
@@ -1950,20 +1962,20 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
     }
 
     /*
-        THE I-CACHE IS FLUSHED ONLY WHEN ANOTHER TASK (OR IDLE) RESUMES, as
-        the original kernel.s does: a program's first run (DispatchPPC), a
-        RunPPC waking a waiting task, a Run68K returning after a wait. An
-        exception that returns to the task it interrupted keeps the cache.
-        On Emu68 icbi drops translated code, so flushing on every exit threw
-        away the JIT cache at every decrementer tick and every syscall.
-
-        TODO: this is still more than needed. Code only changes when the
-        m68k side loads it, so flushing once per LoadSeg (a patched
-        dos.library LoadSeg on the m68k side, signalling the PPC), on RunPPC
-        and when a new PPC task is created should be sufficient, and task
-        switches would then not need to flush at all. Worth checking.
+        THE I-CACHE (on Emu68: the PPC JIT's translations) IS FLUSHED ONLY WHEN THE
+        68k HAS LOADED CODE. Code only changes through dos.library's LoadSeg and
+        NewLoadSeg, which are patched on the 68k side to set pp_ICacheFlush68K and
+        kick the PPC; task switches keep the JIT cache. Code the PPC writes itself
+        is the program's business (SetCache(CACHE_ICACHEINV)), as on real hardware.
     */
-    return PowerPCBase->pp_ThisPPCProc != taskAtEntry;
+    /* cleared before the flush: a load that sets it again meanwhile is covered by this flush or the next */
+    if (PowerPCBase->pp_ICacheFlush68K)
+    {
+        PowerPCBase->pp_ICacheFlush68K = 0;
+        return 1;
+    }
+
+    return 0;
 }
 
 ULONG KSystemCall(struct PrivatePPCBase *PowerPCBase, struct SysCall *sc)

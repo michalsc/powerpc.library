@@ -19,6 +19,7 @@
 #define DFUNC(x) /* x */
 #define DERR(x) x
 #define D(x) x
+#define DTRACE(x) /* x */   /* PPC <-> 68k round-trip trace, set to the comment form when done */
 
 enum {
     TASKTAG_NAME = TAG_USER,

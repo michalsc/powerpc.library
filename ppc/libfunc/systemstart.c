@@ -96,9 +96,7 @@ void L_SystemStart(struct PrivatePPCBase* PowerPCBase)
                 L_PutMsgPPC(PowerPCBase, (struct MsgPortPPC*)myNotice->mn_ReplyPort, myNotice);
             }
 
-            (kprintf("Calling FreeVec68K\n"));
             FreeVec68K(PowerPCBase, myTask);
-            (kprintf("FreeVec68K returned\n"));
         }
     }
 }

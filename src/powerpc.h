@@ -147,6 +147,9 @@ struct PrivatePPCBase {
 
     /* Set by CausePPCInterrupt (68k) before the kick, cleared by VEC_EXTERNAL */
     volatile UBYTE      pp_ExternalInt68K;
+
+    /* Set by the LoadSeg/NewLoadSeg patches, cleared by Exception_Entry, which flushes */
+    volatile UBYTE      pp_ICacheFlush68K;
 };
 
 _Static_assert(sizeof(struct MFSide) <= 64, "MFSide fits one line");

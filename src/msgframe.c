@@ -20,6 +20,10 @@ XRING_DEFINE_KICK_PPC
 
 #define D(x) /* x */
 
+#ifndef DTRACE
+#define DTRACE(x) /* x */
+#endif
+
 struct MsgFrame *CreateMsgFrameNoClear(struct PrivatePPCBase *PPCBase)
 {
     struct ExecBase *SysBase = PPCBase->pp_Public.PPC_SysLib;

@@ -30,6 +30,9 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
+#undef DFUNC
+#define DFUNC(x) x
+
 void L_SetCache(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR start, ULONG length)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetCache(%x, %08x, %08x)\n", flags, start, length));

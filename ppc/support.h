@@ -28,6 +28,7 @@
 #define DFUNC(x) /* x */
 #define DERR(x) x
 #define D(x) x
+#define DTRACE(x) /* x */
 
 #define __used__ __attribute__((__used__))
 

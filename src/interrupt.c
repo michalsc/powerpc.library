@@ -32,6 +32,10 @@
 #undef D
 #define D(x) /* x */
 
+#ifndef DTRACE
+#define DTRACE(x) /* x */   /* round-trip trace, see support.h */
+#endif
+
 int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
 {
     struct ExecBase *SysBase = PPCBase->pp_Public.PPC_SysLib;

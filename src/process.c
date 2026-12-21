@@ -35,6 +35,7 @@
 #include "libstructs.h"
 #include "support.h"
 #include "constants.h"
+#include "xring.h"
 #include "asmstubs.h"
 
 struct StartupMessage {
@@ -171,62 +172,54 @@ void MirrorTask(void)
     }
 }
 
-static const ULONG code[] __attribute__((aligned(4)))= {
-    0x3c60dead, 0x6063beef, 0x4e800020
-};
+/*
+    LoadSeg/NewLoadSeg patches
 
-static const ULONG code2[] __attribute__((aligned(4)))= {
-    0x3c60cafe, 0x6063babe, 0x4e800020
-};
+    Code the 68k loads may be run by the PPC next, at an address where the PPC JIT
+    still holds translations of older code. After a successful load the PPC is asked
+    to flush its instruction cache: the flag is read at the next exception exit
+    (Exception_Entry), and an empty kick makes that exception happen now, also when
+    a PPC task is running. Any RunPPC or Run68K reply that starts the new code comes
+    later through the same kick path, so it always finds the cache flushed.
 
-void powerpc_test()
+    Every load flushes, 68k-only programs too: on Emu68 a flush only bumps the JIT
+    epoch, and loads are rare compared to the cost of telling the kinds apart.
+*/
+static void RequestPPCICacheFlush(struct PrivatePPCBase *PowerPCBase)
 {
-    struct ExecBase* SysBase = *(struct ExecBase **)4UL;
-    struct Task* myTask = FindTask(NULL);
-    struct Process* myProc = (struct Process*)myTask;
-    struct Library *DOSBase = OpenLibrary("dos.library", 0);
-    struct Library *PowerPCBase = OpenLibrary("powerpc.library", 0);
+    struct ExecBase *SysBase = PowerPCBase->pp_Public.PPC_SysLib;
 
-    bug("[PPC.m68k] powerpc_test() running in %s\n", (ULONG)myProc->pr_Task.tc_Node.ln_Name);
-    bug("[PPC.m68k] powerpc_test() PowerPCBase at %08lx\n", (ULONG)PowerPCBase);
-    bug("[PPC.m68k] powerpc_test() waiting for SIGBREAKF_CTRL_F\n");
-
-    struct PPCArgs ppc;
-
-    ppc.PP_Code = (APTR)code;
-    ppc.PP_Offset = 0;
-    ppc.PP_Flags = 0;
-    ppc.PP_Stack = NULL;
-    ppc.PP_StackSize = 0;
-    bug("[PPC.m68k] powerpc_test() calling RunPPC()\n");
-    ULONG retval = RunPPC(&ppc);
-    bug("[PPC.m68k] powerpc_test() RunPPC() returned %lx\n", retval);
-    for (int i=0; i < 15; i++)
-    {
-        bug("[PPC.m68k] powerpc_test() ppc.PP_Regs[%ld] = %08lx\n", i, (ULONG)ppc.PP_Regs[i]);
-    }
-
-    ppc.PP_Code = (APTR)code2;
-    ppc.PP_Offset = 0;
-    ppc.PP_Flags = 0;
-    ppc.PP_Stack = NULL;
-    ppc.PP_StackSize = 0;
-    bug("[PPC.m68k] powerpc_test() calling RunPPC()\n");
-    retval = RunPPC(&ppc);
-    bug("[PPC.m68k] powerpc_test() RunPPC() returned %lx\n", retval);
-    for (int i=0; i < 15; i++)
-    {
-        bug("[PPC.m68k] powerpc_test() ppc.PP_Regs[%ld] = %08lx\n", i, (ULONG)ppc.PP_Regs[i]);
-    }
-    while(1)
-    {
-        Wait(SIGBREAKF_CTRL_F);
-        bug("[PPC.m68k] powerpc_test() received SIGBREAKF_CTRL_F\n");
-    }
+    PowerPCBase->pp_ICacheFlush68K = 1;
+    Supervisor((APTR)xring_kick_ppc);       /* nop + flag store: the flag is visible first */
 }
 
-BPTR L_LoadSeg(REGARG(STRPTR name, "d1"), REGARG(struct Library *DOSBase, "a6"));
-BPTR L_NewLoadSeg(REGARG(STRPTR file, "d1"), REGARG(struct TagItem *tags, "d2"), REGARG(struct Library *DOSBase, "a6"));
+BPTR L_LoadSeg(REGARG(STRPTR name, "d1"), REGARG(struct Library *DOSBase, "a6"))
+{
+    struct PrivatePPCBase* PowerPCBase = *(struct PrivatePPCBase**)GLOBAL_PPCBASE;
+
+    BPTR (*LoadSeg_ptr)(REGARG(STRPTR, "d1"), REGARG(struct Library *, "a6")) = PowerPCBase->pp_OldLoadSeg;
+
+    BPTR seglist = LoadSeg_ptr(name, DOSBase);
+
+    if (seglist)
+        RequestPPCICacheFlush(PowerPCBase);
+
+    return seglist;
+}
+
+BPTR L_NewLoadSeg(REGARG(STRPTR file, "d1"), REGARG(struct TagItem *tags, "d2"), REGARG(struct Library *DOSBase, "a6"))
+{
+    struct PrivatePPCBase* PowerPCBase = *(struct PrivatePPCBase**)GLOBAL_PPCBASE;
+
+    BPTR (*NewLoadSeg_ptr)(REGARG(STRPTR, "d1"), REGARG(struct TagItem *, "d2"), REGARG(struct Library *, "a6")) = PowerPCBase->pp_OldNewLoadSeg;
+
+    BPTR seglist = NewLoadSeg_ptr(file, tags, DOSBase);
+
+    if (seglist)
+        RequestPPCICacheFlush(PowerPCBase);
+
+    return seglist;
+}
 
 void L_RemTask(REGARG(struct Task *task, "a1"), REGARG(struct ExecBase *SysBase, "a6"))
 {
@@ -490,9 +483,7 @@ void powerpc_proc()
     /* Put PowerPCBase at high memory location - this is not clean */
     *(struct PrivatePPCBase **)GLOBAL_PPCBASE = PowerPCBase;
 
-    /* Patch exec's functions */
-    //PowerPCBase->pp_OldLoadSeg    = SetFunction((struct Library*)DOSBase, _LVOLoadSeg,    (ULONG (*)())L_LoadSeg);
-    //PowerPCBase->pp_OldNewLoadSeg = SetFunction((struct Library*)DOSBase, _LVONewLoadSeg, (ULONG (*)())L_NewLoadSeg);
+    /* Patch exec's functions; dos.library's LoadSeg patches follow once the PPC is up */
     PowerPCBase->pp_OldAddTask    = SetFunction((struct Library*)SysBase, _LVOAddTask,    (ULONG (*)())L_AddTask);
     PowerPCBase->pp_OldRemTask    = SetFunction((struct Library*)SysBase, _LVORemTask,    (ULONG (*)())L_RemTask);
 
@@ -522,6 +513,15 @@ void powerpc_proc()
 
     bug("[PPC.m68k] Interrupt received\n");
 
+    /*
+        Patch dos.library's loaders only now: they kick the PPC, which must not take
+        an external interrupt before its kernel has set up the rings.
+    */
+    Forbid();
+    PowerPCBase->pp_OldLoadSeg    = SetFunction((struct Library*)DOSBase, _LVOLoadSeg,    (ULONG (*)())L_LoadSeg);
+    PowerPCBase->pp_OldNewLoadSeg = SetFunction((struct Library*)DOSBase, _LVONewLoadSeg, (ULONG (*)())L_NewLoadSeg);
+    Permit();
+
     {
         static const char *name = "Kryten starter";
         const struct TagItem krytenTags[] = {
@@ -536,19 +536,7 @@ void powerpc_proc()
     }
 
     bug("[PPC.m68k] Entering main loop\n");
-#if 0
-    static const char *name = "test";
-    const struct TagItem tags[] = {
-        { NP_Entry,     (ULONG)powerpc_test },
-        { NP_Priority,  5 },
-        { NP_Name,      (ULONG)name },
-        { NP_WindowPtr, -1 },
-        { NP_StackSize,  0x20000 },
-        { TAG_DONE,     0UL },
-    };
 
-    CreateNewProc(tags);
-#endif
     while(1)
     {
         WaitPort(masterPort);

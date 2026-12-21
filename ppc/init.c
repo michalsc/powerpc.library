@@ -168,7 +168,7 @@ asm volatile(
 
 "       cmpwi   %%r3, 0                                 \n" // Exception_Entry asks for an I-cache flush?
 "       beq+    2f                                      \n"
-"       bl      FlushICache                             \n" // Yes: another task (or idle) resumes
+"       bl      FlushICache                             \n" // Yes: the 68k has loaded code (LoadSeg patch)
 "2:                                                     \n"
 
 "       mfspr   %%r31, %[BASEREG]                       \n"
