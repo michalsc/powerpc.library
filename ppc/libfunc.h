@@ -115,5 +115,6 @@ LONG L_AddUniquePortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* p
 LONG L_AddUniqueSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 ULONG L_SetHardware(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR param);
 void L_SystemStart(struct PrivatePPCBase* PowerPCBase);
+LONG L_WaitFor68K_LVO(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct);
 
 #endif /* __LIBFUNC_H */

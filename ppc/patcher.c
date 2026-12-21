@@ -26,7 +26,6 @@ UNDEFINED(ChangeStack)
 UNDEFINED(ModifyFPExc)
 UNDEFINED(SetExceptPPC)
 
-
 IGNORE(ResetPPC)
 IGNORE(SetExcMMU)
 IGNORE(ClearExcMMU)
@@ -36,7 +35,7 @@ static const struct {
     APTR function;
 } __attribute__((packed)) patch[] = {
     { -300, L_Run68K },
-    { -306, L_WaitFor68K },
+    { -306, L_WaitFor68K_LVO },
     { -312, L_SPrintF },
     { -318, L_Run68KLowLevel },
     { -324, L_AllocVecPPC },
