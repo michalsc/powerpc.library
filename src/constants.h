@@ -26,6 +26,7 @@
 #define SC_FREEMSG              0x80000004
 #define SC_SETCACHE             0x80000005
 #define SC_GETCPUSTATE          0x80000006      /* C7: HID0, SDR1 and L2CR into the base, now (GetInfo) */
+#define SC_CAUSEINT             0x80000007      /* CauseInterrupt: run the EXCF_INTERRUPT handlers now */
 
 #define LIB_FLAGPPC_DHP         0x8
 #define LIB_FLAGPPC_SCC         0x4

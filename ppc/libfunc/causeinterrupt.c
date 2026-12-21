@@ -16,13 +16,25 @@
 
 #include "../support.h"
 #include "../../src/powerpc.h"
+#include "../../src/constants.h"
 
-void L_CauseInterrupt(struct PPCBase *)
+void L_CauseInterrupt(struct PrivatePPCBase *PowerPCBase)
 {
+    DFUNC(kprintf("[PPC] powerpc.library/CauseInterrupt()\n"));
+
+    /*
+        Runs the EXCF_INTERRUPT handlers and returns after they ran, as the autodoc
+        promises. WarpOS and Hedeon's library arm the decrementer and spin until its
+        exception has run them; here a system call runs them synchronously (see
+        VEC_SYSTEMCALL, SC_CAUSEINT): no supervisor switch, no busy wait, no
+        decrementer handlers or scheduler tick as a side effect. From inside an
+        exception handler it does nothing, as 17.13b and Hedeon's version.
+    */
+    if (PowerPCBase->pp_ExceptionMode)
+        return;
+
     struct SysCall sc;
-    //sc.sc_Function = SC_CAUSE;
-    
-    DERR(kprintf("[PPC] powerpc.library/CauseInterrupt() - not yet right!\n"));
+    sc.sc_Function = SC_CAUSEINT;
 
     SystemCall(&sc);
 }

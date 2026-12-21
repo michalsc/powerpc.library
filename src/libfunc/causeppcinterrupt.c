@@ -23,5 +23,13 @@ void L_CausePPCInterrupt(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
     
     DFUNC(bug("[PPC] powerpc.library/CausePPCInterrupt()\n"));
 
+    /*
+        Emu68 has a single m68k -> PPC kick, shared with the message rings. The flag
+        tells VEC_EXTERNAL that this kick is CausePPCInterrupt; Emu68 orders the
+        store before the kick (DSB ISHST before SEV). Calls that arrive before the
+        PPC takes the interrupt merge into one, like a hardware doorbell bit.
+    */
+    PowerPCBase->pp_ExternalInt68K = 1;
+
     Supervisor(xring_kick_ppc);
 }

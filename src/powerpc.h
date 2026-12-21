@@ -144,6 +144,9 @@ struct PrivatePPCBase {
     UBYTE               pp_PadM68k[64 - sizeof(struct MFSide)];
     struct MFSide       pp_SidePPC;
     UBYTE               pp_PadPPC[64 - sizeof(struct MFSide)];
+
+    /* Set by CausePPCInterrupt (68k) before the kick, cleared by VEC_EXTERNAL */
+    volatile UBYTE      pp_ExternalInt68K;
 };
 
 _Static_assert(sizeof(struct MFSide) <= 64, "MFSide fits one line");
