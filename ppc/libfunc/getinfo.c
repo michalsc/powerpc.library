@@ -29,7 +29,7 @@ void L_GetInfo(struct PrivatePPCBase *PowerPCBase, struct TagItem *tagList)
     {
         switch(tagItem->ti_Tag) {
             case GETINFO_CPU:
-                tagItem->ti_Data = CPUF_EMU68;
+                tagItem->ti_Data = CPUF_EMU68 | CPUF_G3;   /* as GetCPU */
                 break;
             case GETINFO_PVR:
                 tagItem->ti_Data = base->pp_pvr;
@@ -50,13 +50,14 @@ void L_GetInfo(struct PrivatePPCBase *PowerPCBase, struct TagItem *tagList)
                 tagItem->ti_Data = base->pp_BusClock;   /* 4 * timebase frequency */
                 break;
             case GETINFO_CPUCLOCK:
-                /* TODO */
+                tagItem->ti_Data = base->pp_CPUSpeed;   /* 0 until the 68k side sets it */
                 break;
             case GETINFO_CPULOAD:
-                /* TODO */
+                /* 0..10000 (1/100 %), refreshed by CPUStats every 25 scheduler passes */
+                tagItem->ti_Data = base->pp_CPULoad;
                 break;
             case GETINFO_SYSTEMLOAD:
-                /* TODO */
+                tagItem->ti_Data = base->pp_SystemLoad;
                 break;
             default:
                 DFUNC(kprintf("[PPC]  Don't know what to do with tag %08x\n", tagItem->ti_Tag));
