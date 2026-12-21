@@ -13,14 +13,11 @@
 #include "libfunc.h"
 #include "support.h"
 
-#define D(x) x
-#define DFUNC(x) x
-
 #define UNDEFINED(name) \
-    void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
+    void L_##name(struct PPCBase*) { DERR(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
 
 #define IGNORE(name) \
-    void L_##name(struct PPCBase*) { DFUNC(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
+    void L_##name(struct PPCBase*) { DERR(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
 
 UNDEFINED(ChangeStack)
 UNDEFINED(ModifyFPExc)

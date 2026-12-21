@@ -15,8 +15,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 void L_AddTimePPC(struct PPCBase *, struct timeval *dest, struct timeval *source)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AddTimePPC(%08x, %08x)\n", dest, source));

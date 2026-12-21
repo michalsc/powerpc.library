@@ -32,8 +32,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) x
-
 void L_RemSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemSemaphorePPC(%08x)\n", SemaphorePPC));

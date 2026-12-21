@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 LONG L_AddUniquePortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AddUniquePortPPC(%08x)\n", port));

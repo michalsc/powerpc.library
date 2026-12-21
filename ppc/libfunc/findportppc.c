@@ -32,8 +32,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 struct MsgPortPPC* L_FindPortPPC(struct PrivatePPCBase* PowerPCBase, STRPTR name)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FindPortPPC('%s')\n", name));

@@ -28,8 +28,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 /*
     SuperTrap: in user mode the mfpvr at SuperLocation raises a program
     exception. The kernel recognises it by this address alone, skips the

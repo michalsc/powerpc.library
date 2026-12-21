@@ -33,8 +33,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 LONG L_SetTaskPriPPC(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, LONG pri)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetTaskPriPPC(%08x, %d)\n", task, pri));

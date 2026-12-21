@@ -11,10 +11,9 @@
 #include <powerpc/powerpc.h>
 #include <common/compiler.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 ULONG L_GetCPU(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {

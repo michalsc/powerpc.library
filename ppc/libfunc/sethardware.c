@@ -30,8 +30,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 static inline void setIABR(ULONG address)
 {
     asm volatile("mtspr 1010, %0"::"r"(address));

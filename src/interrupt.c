@@ -27,6 +27,10 @@
 #include "constants.h"
 
 #include "msgframe.h"
+#include "powerpc_private.h"
+
+#undef D
+#define D(x) /* x */
 
 int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
 {
@@ -39,6 +43,8 @@ int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
         /* Drain messages from the queue */
         while ((msgFrame = GetMsgFrame(PPCBase)) != NULL)
         {
+            D(bug("[PPC] Processing MsgFrame @ %08lx with Identifier %08lx\n", (ULONG)msgFrame, msgFrame->mf_Identifier));
+
             switch (msgFrame->mf_Identifier)
             {
                 case ID_T68K:

@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 LONG L_AddUniqueSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AddUniqueSemaphorePPC(%08x)\n", SemaphorePPC));

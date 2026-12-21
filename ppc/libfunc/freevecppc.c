@@ -31,8 +31,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 LONG L_FreeVecPPC(struct PrivatePPCBase* PowerPCBase, APTR memblock)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FreeVecPPC(%08x)\n", memblock));

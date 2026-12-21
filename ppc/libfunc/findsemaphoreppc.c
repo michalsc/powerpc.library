@@ -32,8 +32,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) x
-
 struct SignalSemaphorePPC* L_FindSemaphorePPC(struct PrivatePPCBase* PowerPCBase, STRPTR name)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FindSemaphorePPC('%s')\n", name));

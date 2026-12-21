@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_DeletePoolPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader)
 {
     DFUNC(kprintf("[PPC] powerpc.library/DeletePoolPPC(%08x)\n", poolheader));

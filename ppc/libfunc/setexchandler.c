@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) /* x */
-
 APTR L_SetExcHandler(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetExcHandler(%08x)\n", taglist));

@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_EndSnoopTask(struct PrivatePPCBase* PowerPCBase, ULONG id)
 {
     DFUNC(kprintf("[PPC] powerpc.library/EndSnoopTask(%08x)\n", id));

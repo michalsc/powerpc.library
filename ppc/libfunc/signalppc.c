@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_SignalPPC(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, ULONG signals)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SignalPPC(%08x, %08x)\n", task, signals));

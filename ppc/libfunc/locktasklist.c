@@ -31,8 +31,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) x
-
 struct TaskPtr* L_LockTaskList(struct PrivatePPCBase* PowerPCBase)
 {
     L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);

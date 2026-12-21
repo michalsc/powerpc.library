@@ -15,8 +15,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
-
 void L_SubTimePPC(struct PrivatePPCBase *, struct timeval *dest, struct timeval *source)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SubTimePPC(%08x, %08x)\n", dest, source));

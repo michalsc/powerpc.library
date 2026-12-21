@@ -30,8 +30,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 ULONG L_WaitTime(struct PrivatePPCBase* PowerPCBase, ULONG signals, ULONG time)
 {
     DFUNC(kprintf("[PPC] powerpc.library/WaitTime(%08x, %d)\n", signals, time));

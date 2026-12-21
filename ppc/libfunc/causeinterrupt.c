@@ -17,14 +17,12 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_CauseInterrupt(struct PPCBase *)
 {
     struct SysCall sc;
     //sc.sc_Function = SC_CAUSE;
     
-    DFUNC(kprintf("[PPC] powerpc.library/CauseInterrupt() - not yet right!\n"));
+    DERR(kprintf("[PPC] powerpc.library/CauseInterrupt() - not yet right!\n"));
 
     SystemCall(&sc);
 }

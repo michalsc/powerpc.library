@@ -16,8 +16,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_User(struct PrivatePPCBase *, ULONG key)
 {
     DFUNC(kprintf("[PPC] powerpc.library/User(%08x)\n", key));

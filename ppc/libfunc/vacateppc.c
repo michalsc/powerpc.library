@@ -31,8 +31,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) x
-
 void L_VacatePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC, struct SemaphoreMessage* SemaphoreMessage)
 {
     DFUNC(kprintf("[PPC] powerpc.library/VacatePPC(%08x, %08x)\n", SemaphorePPC, SemaphoreMessage));

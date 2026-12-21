@@ -28,8 +28,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 ULONG L_SetSignalPPC(struct PrivatePPCBase* PowerPCBase, ULONG signals, ULONG mask)
 {
     struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;

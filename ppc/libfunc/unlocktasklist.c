@@ -31,8 +31,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) x
-
 void L_UnLockTaskList(struct PrivatePPCBase* PowerPCBase)
 {
     L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemTaskList);

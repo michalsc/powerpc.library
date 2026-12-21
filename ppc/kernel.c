@@ -1615,11 +1615,8 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
         {
             struct MsgFrame* msgFrame;
 
-            kprintf("[PPC] VEC_EXTERNAL: %08x\n", iframe->if_Context.ec_UPC.ec_SRR0);
-
             while ((msgFrame = KGetMsgFramePPC(PowerPCBase)) != NULL)
             {
-                kprintf("[PPC] Adding msgFrame %08x to queue\n", msgFrame);
                 AddTailPPC((struct List*)&PowerPCBase->pp_MsgQueue, (struct Node*)msgFrame);
             }
 
@@ -1956,8 +1953,6 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
 ULONG KSystemCall(struct PrivatePPCBase *PowerPCBase, struct SysCall *sc)
 {
     ULONG result = 0;
-
-    kprintf("[PPC] KSystemCall function %08x\n", sc->sc_Function);
 
     switch (sc->sc_Function) {
         case SC_CREATEMSG:

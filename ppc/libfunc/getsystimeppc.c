@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_GetSysTimePPC(struct PrivatePPCBase* PowerPCBase, struct timeval* timeval)
 {
     DFUNC(kprintf("[PPC] powerpc.library/GetSysTimePPC(%08x)\n", timeval));

@@ -17,5 +17,3 @@
 
 #include "support.h"
 #include "../src/powerpc.h"
-
-#define DFUNC(x) x

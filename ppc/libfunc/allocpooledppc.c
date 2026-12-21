@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 APTR L_AllocPooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, ULONG size)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AllocPooledPPC(%08x, %08x)\n", poolheader, size));

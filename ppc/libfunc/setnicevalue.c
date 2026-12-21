@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 LONG L_SetNiceValue(struct PrivatePPCBase* PowerPCBase, struct TaskPPC* task, LONG nice)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetNiceValue(%08x, %d)\n", task, nice));

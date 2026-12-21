@@ -12,10 +12,9 @@
 #include <common/compiler.h>
 #include <proto/exec.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 APTR L_AllocVec32(REGARG(ULONG bytesize, "d0"), REGARG(ULONG attributes, "d1"), REGARG(struct PrivatePPCBase * PPCBase, "a6"))
 {

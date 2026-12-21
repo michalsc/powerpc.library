@@ -32,8 +32,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 void L_PutXMsgPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPort* port, struct Message* message)
 {
     DFUNC(kprintf("[PPC] powerpc.library/PutXMsgPPC(%08x, %08x)\n", port, message));

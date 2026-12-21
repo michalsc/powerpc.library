@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_EndTask(void)
 {
     ULONG key = L_Super(NULL);

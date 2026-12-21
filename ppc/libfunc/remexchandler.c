@@ -28,8 +28,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 void L_RemExcHandler(struct PrivatePPCBase* PowerPCBase, APTR xlock)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemExcHandler(%08x)\n", xlock));

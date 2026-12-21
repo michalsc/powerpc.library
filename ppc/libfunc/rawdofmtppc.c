@@ -32,8 +32,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 APTR L_RawDoFmtPPC(struct PrivatePPCBase* PowerPCBase, STRPTR formatstring, APTR datastream, APTR (*putchproc)(APTR, UBYTE), APTR putchdata)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RawDoFmtPPC('%s', %08x, %08x, %08x)\n", formatstring, datastream, putchproc, putchdata));

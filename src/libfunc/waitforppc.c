@@ -32,8 +32,6 @@
 #include "../asmstubs.h"
 #include "../powerpc_private.h"
 
-#define DFUNC(x) x
-
 LONG L_WaitForPPC(REGARG(struct PPCArgs* PPStruct, "a0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {
     struct MsgFrame* myFrame;

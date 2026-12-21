@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 LONG L_AllocSignalPPC(struct PPCBase *PowerPCBase, LONG signum)
 {
     struct PrivatePPCBase* privPowerPCBase = (struct PrivatePPCBase*)PowerPCBase;

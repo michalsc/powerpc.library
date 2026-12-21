@@ -17,8 +17,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 NOSWITCH void L_AddTailPPC(struct PPCBase *, struct List *list, struct Node *node)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AddTailPPC(%08x, %08x)\n", list, node));

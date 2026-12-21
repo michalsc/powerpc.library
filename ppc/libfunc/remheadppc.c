@@ -19,8 +19,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 NOSWITCH struct Node * L_RemHeadPPC(struct PrivatePPCBase *, struct List *list)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemHeadPPC(%08x)\n", list));

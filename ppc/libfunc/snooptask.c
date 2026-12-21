@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 ULONG L_SnoopTask(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SnoopTask(%08x)\n", taglist));

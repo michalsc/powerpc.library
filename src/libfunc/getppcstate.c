@@ -22,12 +22,11 @@
 #include <common/compiler.h>
 #include <proto/powerpc.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 ULONG L_GetPPCState(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {

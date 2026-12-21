@@ -17,9 +17,7 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_FreeAllMem(struct PPCBase*)
 {
-    DFUNC(kprintf("[PPC] powerpc.library/FreeAllMem() NOT YET THERE?!\n"));
+    DERR(kprintf("[PPC] powerpc.library/FreeAllMem() NOT YET THERE?!\n"));
 }

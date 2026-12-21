@@ -16,8 +16,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 void L_NewListPPC(struct PrivatePPCBase *, struct List *list)
 {
     DFUNC(kprintf("[PPC] powerpc.library/NewListPPC(%08x)\n", list));

@@ -22,12 +22,11 @@
 #include <common/compiler.h>
 #include <proto/powerpc.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 struct TaskPPC* L_CreatePPCTask(REGARG(struct TagItem* TagItems, "a0"), REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {

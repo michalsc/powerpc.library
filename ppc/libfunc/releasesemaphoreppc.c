@@ -32,8 +32,6 @@
 #include "../support.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 void L_ReleaseSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC)
 {
     DFUNC(kprintf("[PPC] powerpc.library/ReleaseSemaphorePPC(%08x)\n", SemaphorePPC));

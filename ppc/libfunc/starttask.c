@@ -30,8 +30,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 VOID RunCPP(struct iframe* frame, ULONG Code, APTR args);
 
 void  __attribute__((used)) __stub_runcpp() {

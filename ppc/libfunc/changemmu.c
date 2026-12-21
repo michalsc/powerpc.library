@@ -15,10 +15,8 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
-
 void L_ChangeMMU(struct PPCBase *, ULONG)
 {
     /* On Emu68 ChangeMMU does notning */
-    DFUNC(kprintf("[PPC] powerpc.library/ChangeMMU - NOT IMPLEMENTED, WONTFIX!\n"));
+    DERR(kprintf("[PPC] powerpc.library/ChangeMMU - NOT IMPLEMENTED, WONTFIX!\n"));
 }

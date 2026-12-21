@@ -27,8 +27,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) x
-
 BOOL L_IsExceptionMode(struct PrivatePPCBase* PowerPCBase)
 {
     BOOL status = PowerPCBase->pp_ExceptionMode;

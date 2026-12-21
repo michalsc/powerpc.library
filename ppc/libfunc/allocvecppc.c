@@ -31,8 +31,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 APTR L_AllocVecPPC(struct PrivatePPCBase* PowerPCBase, ULONG size, ULONG flags, ULONG align)
 {
     DFUNC(kprintf("[PPC] powerpc.library/AllocVecPPC(%08x, %08x, %08x)\n", size, flags, align));

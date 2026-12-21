@@ -25,12 +25,11 @@
 #include <proto/exec.h>
 #include <proto/powerpc.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../constants.h"
 #include "../libfunc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 void L_FreeXMsg(REGARG(struct Message * myXMsg, "a0"), REGARG(struct PrivatePPCBase *PowerPCBase, "a6"))
 {

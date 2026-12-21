@@ -12,11 +12,10 @@
 #include <common/compiler.h>
 #include <proto/exec.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../xring.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 void L_CausePPCInterrupt(REGARG(struct PrivatePPCBase* PowerPCBase, "a6"))
 {

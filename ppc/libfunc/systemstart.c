@@ -33,8 +33,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/libstructs.h"
 
-#define DFUNC(x) x
-
 /*
     Kryten: the PPC system task that frees removed tasks. A task that ended or
     crashed is put on pp_RemovedTasks by the scheduler (SwitchPPC) once it is off
@@ -55,7 +53,7 @@ void L_SystemStart(struct PrivatePPCBase* PowerPCBase)
     struct MemList* myMem;
     struct Message* myNotice;
 
-    DFUNC(kprintf("[PPC] Kryten up\n"));
+    D(kprintf("[PPC] Kryten up\n"));
 
     while (1)
     {
@@ -63,7 +61,7 @@ void L_SystemStart(struct PrivatePPCBase* PowerPCBase)
 
         while ((myTask = (struct TaskPPC*)L_RemHeadPPC(PowerPCBase, (struct List*)&PowerPCBase->pp_RemovedTasks)) != NULL)
         {
-            DFUNC(kprintf("[PPC] Kryten: freeing task %08x\n", myTask));
+            D(kprintf("[PPC] Kryten: freeing task %08x\n", myTask));
 
             /* A signal queued for the kernel through the task's own link must be delivered first */
             while (*((volatile UWORD*)&myTask->tp_Link.tl_Used))
@@ -98,7 +96,9 @@ void L_SystemStart(struct PrivatePPCBase* PowerPCBase)
                 L_PutMsgPPC(PowerPCBase, (struct MsgPortPPC*)myNotice->mn_ReplyPort, myNotice);
             }
 
+            (kprintf("Calling FreeVec68K\n"));
             FreeVec68K(PowerPCBase, myTask);
+            (kprintf("FreeVec68K returned\n"));
         }
     }
 }

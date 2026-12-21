@@ -33,8 +33,6 @@
 #include "../../src/msgframe.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 ULONG L_Run68KLowLevel(struct PrivatePPCBase* PowerPCBase, ULONG Code, LONG Offset, 
                        ULONG a0, ULONG a1, ULONG d0, ULONG d1)
 {

@@ -32,8 +32,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 void L_RemPortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port)
 {
     DFUNC(kprintf("[PPC] powerpc.library/RemPortPPC(%08x)\n", port));

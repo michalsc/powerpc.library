@@ -29,8 +29,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 APTR L_CreatePoolPPC(struct PrivatePPCBase* PowerPCBase, ULONG flags, ULONG puddle_size, ULONG thres_size)
 {
     DFUNC(kprintf("[PPC] powerpc.library/CreatePoolPPC(%08x, %08x, %08x)\n", puddle_size, thres_size, flags));

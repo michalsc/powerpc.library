@@ -23,10 +23,9 @@
 #include <common/compiler.h>
 #include <proto/exec.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 void L_SetCache68K(REGARG(ULONG cacheflags, "d0"), REGARG(APTR start, "a0"), REGARG(ULONG length, "d1"), REGARG(struct PPCBase* PowerPCBase, "a6"))
 {

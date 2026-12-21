@@ -14,8 +14,6 @@
 
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 /* On AArch64 we do not have so many constraints regarding the alignment */
 void L_CopyMemPPC(struct PPCBase *, void * source, void * dest, ULONG size)
 {

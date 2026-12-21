@@ -28,8 +28,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 void L_FreeSignalPPC(struct PrivatePPCBase* PowerPCBase, LONG signum)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FreeSignalPPC(%08x)\n", signum));

@@ -33,8 +33,6 @@
 #include "../../src/msgframe.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 LONG L_WaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
 {
     DFUNC(kprintf("[PPC] IntWaitFor68K(%08x)\n", PPStruct));

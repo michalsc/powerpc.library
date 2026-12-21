@@ -25,10 +25,9 @@
 #include <proto/exec.h>
 #include <proto/powerpc.h>
 
+#include "../support.h"
 #include "../powerpc.h"
 #include "../powerpc_private.h"
-
-#define DFUNC(x) x
 
 struct Message* L_AllocXMsg(REGARG(ULONG bodysize, "d0"), REGARG(struct MsgPort* replyport, "a0"), REGARG(struct PPCBase* PowerPCBase, "a6"))
 {

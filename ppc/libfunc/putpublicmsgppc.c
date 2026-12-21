@@ -31,8 +31,6 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 
-#define DFUNC(x) x
-
 LONG L_PutPublicMsgPPC(struct PrivatePPCBase* PowerPCBase, STRPTR portname, struct Message* message)
 {
     DFUNC(kprintf("[PPC] powerpc.library/PutPublicMsgPPC('%s', %08x)\n", portname, message));

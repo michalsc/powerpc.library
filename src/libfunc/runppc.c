@@ -31,8 +31,6 @@
 #include "../support.h"
 #include "../powerpc_private.h"
 
-#define DFUNC(x) x
-
 asm(
 "           .globl _L_RunPPC    \n"
 "_L_RunPPC:                     \n"

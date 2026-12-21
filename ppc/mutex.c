@@ -15,8 +15,6 @@
 
 #include "support.h"
 
-#define DFUNC(x) x
-
 void LockMutexPPC(volatile ULONG *mutex)
 {
     for (;;) {

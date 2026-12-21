@@ -30,8 +30,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 ULONG L_WaitPPC(struct PrivatePPCBase* PowerPCBase, ULONG signals)
 {
     DFUNC(kprintf("[PPC] powerpc.library/WaitPPC(%08x)\n", signals));

@@ -30,8 +30,6 @@
 #include "../support.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) /* x */
-
 void L_SetScheduling(struct PrivatePPCBase* PowerPCBase, struct TagItem* taglist)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetScheduling(%08x)\n", taglist));

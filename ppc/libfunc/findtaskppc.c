@@ -33,8 +33,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 struct TaskPPC* L_FindTaskPPC(struct PrivatePPCBase* PowerPCBase, STRPTR name)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FindTaskPPC('%s')\n", name));

@@ -32,8 +32,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 struct Message* L_WaitPortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port)
 {
     DFUNC(kprintf("[PPC] powerpc.library/WaitPortPPC(%08x)\n", port));

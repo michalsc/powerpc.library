@@ -16,8 +16,6 @@
 #include "../libfunc.h"
 #include "../support.h"
 
-#define DFUNC(x) /* x */
-
 struct TagItem * L_FindTagItemPPC(struct PrivatePPCBase *PowerPCBase, ULONG tag, struct TagItem *tagList)
 {
     DFUNC(kprintf("[PPC] powerpc.library/FindTagItemPPC(%08x, %08x)\n", tag, tagList));

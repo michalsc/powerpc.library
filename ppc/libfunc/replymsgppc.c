@@ -31,8 +31,6 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-#define DFUNC(x) x
-
 void L_ReplyMsgPPC(struct PrivatePPCBase* PowerPCBase, struct Message* message)
 {
     DFUNC(kprintf("[PPC] powerpc.library/ReplyMsgPPC(%08x)\n", message));
