@@ -359,7 +359,7 @@ void HandleMsgs(struct PrivatePPCBase* PowerPCBase)
 {
     struct MsgFrame* currMsg = (struct MsgFrame*)PowerPCBase->pp_MsgQueue.mlh_Head;
     struct MsgFrame* nxtMsg;
-    kprintf("[PPC] Handling messages in queue, currMsg: %08x, nextMsg: %08x\n", currMsg, currMsg->mf_Message.mn_Node.ln_Succ);
+
     while ((nxtMsg = (struct MsgFrame*)currMsg->mf_Message.mn_Node.ln_Succ) != NULL)
     {
         kprintf("[PPC] Handling msgFrame %08x with identifier %08x\n", currMsg, currMsg->mf_Identifier);
@@ -1818,23 +1818,8 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
 
         case VEC_SYSTEMCALL:
         {
-            #if 0
             ULONG scReg = iframe->if_Context.ec_GPR[3];
 
-            /*
-             * r3 is a struct SysCall* only for OUR callers. The sc instruction
-             * is not ours alone: iFUSION issues it with 'HOST'/'SERV' in r3/r4
-             * and a selector in r5, and dereferencing that as a pointer faults
-             * inside the exception handler, which is fatal.
-             *
-             * So anything that is not plainly one of ours is handed to the
-             * registered handlers untouched, without being read through. The
-             * magic pair is recognised explicitly because it is a known
-             * caller; the null and alignment tests catch the obvious rest.
-             * This is not a full validity check -- an arbitrary aligned
-             * non-null value would still be dereferenced below -- but it
-             * removes the case that is known to occur.
-             */
             if ((scReg == 0) || (scReg & 3) ||
                 ((scReg == HOSTSERV_MAGIC_R3) &&
                  (iframe->if_Context.ec_GPR[4] == HOSTSERV_MAGIC_R4)))
@@ -1870,16 +1855,6 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
                     break;
                 }
             }
-            break;
-            #else
-            union {
-                struct SysCall *sc;
-                uint32_t u32;
-            } sc;
-            sc.u32 = iframe->if_Context.ec_GPR[3];
-            kprintf("[PPC] SystemCall(%08x)\n", sc.u32);
-            iframe->if_Context.ec_GPR[3] = KSystemCall(PowerPCBase, sc.sc);
-            #endif
             break;
         }
 
@@ -1981,6 +1956,8 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
 ULONG KSystemCall(struct PrivatePPCBase *PowerPCBase, struct SysCall *sc)
 {
     ULONG result = 0;
+
+    kprintf("[PPC] KSystemCall function %08x\n", sc->sc_Function);
 
     switch (sc->sc_Function) {
         case SC_CREATEMSG:
