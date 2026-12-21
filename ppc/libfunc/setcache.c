@@ -30,15 +30,52 @@
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
 
-void L_SetCache(struct PrivatePPCBase*, ULONG flags, APTR start, ULONG length)
+void L_SetCache(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR start, ULONG length)
 {
     DFUNC(kprintf("[PPC] powerpc.library/SetCache(%x, %08x, %08x)\n", flags, start, length));
 
-    struct SysCall sc;
-    sc.sc_Function = SC_SETCACHE;
-    sc.sc_Arg[0] = flags;
-    sc.sc_Arg[1] = (ULONG)start;
-    sc.sc_Arg[2] = length;
+    (void)PowerPCBase;
+    (void)start;
+    (void)length;
 
-    SystemCall(&sc);   //in a handler, the kernel directly, as WarpOS (powerpc.p:11092-11103); REVIEW-LIB.md K1
+    /*
+        SetCache on Emu68
+
+        Data side: the PPC sees Pi RAM shared coherently with the m68k core, the
+        VC4 framebuffer (write-through), unicam/CMA memory (non-cacheable) and the
+        Amiga bus (device). No observer needs a clean or an invalidate, so
+        DCACHEFLUSH and DCACHEINV only order the accesses. dcbi is not used: the
+        host cache line is 64 bytes, not 32 as on the PowerPC, so a per-line
+        invalidate would reach data outside the requested range.
+
+        Instruction side: every icbi makes Emu68 drop all translated code, so one
+        icbi covers any range; isync ends the current translated block.
+
+        The caches cannot be switched off or locked: OFF/ON/LOCK/UNLOCK and the L2
+        functions are accepted and do nothing, and GetInfo keeps reporting
+        CACHEF_ON_UNLOCKED, which stays true.
+
+        All of this works in user mode, so the call does not enter the kernel.
+    */
+    switch (flags)
+    {
+        case CACHE_ICACHEINV:
+        {
+            __asm__ volatile(
+                "sync           \n"
+                "icbi   0, %0   \n"   /* address ignored by Emu68, any mapped one will do */
+                "sync           \n"
+                "isync          \n"
+                :: "r"(L_SetCache) : "memory");
+            break;
+        }
+        case CACHE_DCACHEFLUSH:
+        case CACHE_DCACHEINV:
+        {
+            sync();
+            break;
+        }
+        default:
+            break;
+    }
 }
