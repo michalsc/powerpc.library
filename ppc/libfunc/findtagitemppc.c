@@ -27,7 +27,7 @@ struct TagItem * L_FindTagItemPPC(struct PrivatePPCBase *PowerPCBase, ULONG tag,
 
     while((tagItem = L_NextTagItemPPC(PowerPCBase, &listPtr)))
     {
-        if (tagItem->ti_Data == tag)
+        if (tagItem->ti_Tag == tag)
             return tagItem;
     }
     
