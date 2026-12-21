@@ -420,7 +420,6 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
                 {
                     case ID_TPPC:
                     {
-                        kprintf("[PPC] Calling SetupRunPPC\n");
                         SetupRunPPC(PowerPCBase, newFrame);
                         break;
                     }
