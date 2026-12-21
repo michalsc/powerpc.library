@@ -536,7 +536,7 @@ void powerpc_proc()
     }
 
     bug("[PPC.m68k] Entering main loop\n");
-
+#if 0
     static const char *name = "test";
     const struct TagItem tags[] = {
         { NP_Entry,     (ULONG)powerpc_test },
@@ -548,7 +548,7 @@ void powerpc_proc()
     };
 
     CreateNewProc(tags);
-
+#endif
     while(1)
     {
         WaitPort(masterPort);
