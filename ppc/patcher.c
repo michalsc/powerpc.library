@@ -19,10 +19,6 @@
 #define IGNORE(name) \
     void L_##name(struct PPCBase*) { DERR(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
 
-UNDEFINED(ChangeStack)
-UNDEFINED(ModifyFPExc)
-UNDEFINED(SetExceptPPC)
-
 IGNORE(ResetPPC)
 IGNORE(SetExcMMU)
 IGNORE(ClearExcMMU)

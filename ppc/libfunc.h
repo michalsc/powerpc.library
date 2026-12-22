@@ -114,6 +114,9 @@ LONG L_PutPublicMsgPPC(struct PrivatePPCBase* PowerPCBase, STRPTR portname, stru
 LONG L_AddUniquePortPPC(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
 LONG L_AddUniqueSemaphorePPC(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* SemaphorePPC);
 ULONG L_SetHardware(struct PrivatePPCBase* PowerPCBase, ULONG flags, APTR param);
+ULONG L_SetExceptPPC(struct PrivatePPCBase* PowerPCBase, ULONG signals, ULONG mask, ULONG flag);
+void L_ModifyFPExc(struct PrivatePPCBase* PowerPCBase, ULONG fpflags);
+LONG L_ChangeStack(struct PrivatePPCBase* PowerPCBase, ULONG NewStackSize);
 void L_SystemStart(struct PrivatePPCBase* PowerPCBase);
 LONG L_WaitFor68K_LVO(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct);
 
