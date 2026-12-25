@@ -280,6 +280,11 @@ static inline void mulInt64(struct UInt64* myint64, ULONG value1, ULONG value2)
     myint64->ui_Low  = (ULONG)result;
 }
 
+/*
+    The three helpers below call code outside the library (handlers, task hooks,
+    snoop functions). The clobbers are the SysV volatile set: r0, r3-r12, f0-f13,
+    ctr, lr, xer, cr0, cr1, cr5-cr7.
+*/
 static inline void CallTaskHook(APTR code, ULONG toc)
 {
     ULONG saved_r2;
@@ -294,6 +299,8 @@ static inline void CallTaskHook(APTR code, ULONG toc)
         : [a]  "r"(toc),
           [fn] "r"(code)
         : "r0", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
+          "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7",
+          "fr8", "fr9", "fr10", "fr11", "fr12", "fr13",
           "ctr", "lr", "xer",
           "cr0", "cr1", "cr5", "cr6", "cr7",
           "memory");
@@ -315,6 +322,8 @@ static inline ULONG CallHandler(APTR fn, ULONG arg_r2, APTR arg_r3)
         : [a]  "r"(arg_r2),
           [fn] "r"(fn)
         : "r0", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12",
+          "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7",
+          "fr8", "fr9", "fr10", "fr11", "fr12", "fr13",
           "ctr", "lr", "xer",
           "cr0", "cr1", "cr5", "cr6", "cr7",
           "memory");
@@ -342,6 +351,8 @@ static inline ULONG CallSnoop(APTR fn, ULONG arg_r2, ULONG arg_r3, ULONG arg_r4,
           [fn] "r"(fn),
           "r"(r4), "r"(r5), "r"(r6)
         : "r0", "r7", "r8", "r9", "r10", "r11", "r12",
+          "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7",
+          "fr8", "fr9", "fr10", "fr11", "fr12", "fr13",
           "ctr", "lr", "xer",
           "cr0", "cr1", "cr5", "cr6", "cr7",
           "memory");
