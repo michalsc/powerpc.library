@@ -83,6 +83,45 @@ void initSema(struct PrivatePPCBase* PowerPCBase, struct SignalSemaphorePPC* Sem
     return;
 }
 
+/*
+    GETINFO_CPUCLOCK: the G3-equivalent clock of the JIT. A bdnz loop runs one
+    iteration per clock on a real 750 (branch folding), so iterations per second
+    is the clock a PPC program sees. Measured with EE off; the best of four passes
+    (the first also gets the loop translated), rounded to 50 MHz below 1 GHz and
+    to 100 MHz above, so the value stays the same from boot to boot. Measured once,
+    at whatever ARM clock is set at that moment.
+*/
+static ULONG MeasureCPUClock(ULONG tbclock)
+{
+    const ULONG loops = 0x100000;
+    ULONG best = 0;
+
+    for (int pass = 0; pass < 4; pass++)
+    {
+        struct UInt64 prod;
+        ULONG t0, t1;
+
+        t0 = getTBL();
+        asm volatile("mtctr %0\n1: bdnz 1b" :: "r"(loops) : "ctr");
+        t1 = getTBL();
+
+        if (t1 == t0)
+            continue;
+
+        /* loops * tbclock / ticks without a 64-bit division (no __udivdi3 here) */
+        mulInt64(&prod, loops, tbclock);
+        ULONG hz = Calculator(prod.ui_High, prod.ui_Low, t1 - t0);
+
+        if (hz > best)
+            best = hz;
+    }
+
+    ULONG mhz = best / 1000000;
+    ULONG step = (mhz < 1000) ? 50 : 100;
+
+    return ((mhz + step / 2) / step) * step * 1000000;
+}
+
 void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
 {
     extern UBYTE __noswitch_start;
@@ -149,6 +188,14 @@ void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
 
     PowerPCBase->pp_StdQuantum = quantum;
     PowerPCBase->pp_BusClock = 4 * tbclock;
+
+    /*
+        Before the decrementer is armed: a pending interrupt, even with EE off,
+        makes Emu68 leave the loop on every iteration and the result far too low.
+    */
+    PowerPCBase->pp_CPUSpeed = MeasureCPUClock(tbclock);
+
+    kprintf("[PPC] CPU clock (G3 equivalent): %d MHz\n", PowerPCBase->pp_CPUSpeed / 1000000);
 
     setDEC(PowerPCBase->pp_StdQuantum);
 }

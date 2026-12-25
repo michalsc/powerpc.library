@@ -50,7 +50,7 @@ void L_GetInfo(struct PrivatePPCBase *PowerPCBase, struct TagItem *tagList)
                 tagItem->ti_Data = base->pp_BusClock;   /* 4 * timebase frequency */
                 break;
             case GETINFO_CPUCLOCK:
-                tagItem->ti_Data = base->pp_CPUSpeed;   /* 0 until the 68k side sets it */
+                tagItem->ti_Data = base->pp_CPUSpeed;   /* measured at boot, see MeasureCPUClock (kernel.c) */
                 break;
             case GETINFO_CPULOAD:
                 /* 0..10000 (1/100 %), refreshed by CPUStats every 25 scheduler passes */
