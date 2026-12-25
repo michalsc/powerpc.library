@@ -908,7 +908,7 @@ asm("   .globl FinalCalc                        \n"
 "                                               \n"
 "       stw     %%r4,%[WAITTIME_UPPER](%%r8)    \n"
 "       stw     %%r5,%[WAITTIME_LOWER](%%r8)    \n"
-"       mfctr   %%r9                            \n"
+"       mtctr   %%r9                            \n"
 "       blr                                     \n"
 :
 :[WAITTIME_UPPER]"i"(__builtin_offsetof(struct WaitTime, wt_TimeUpper)),
