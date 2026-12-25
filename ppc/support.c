@@ -157,10 +157,18 @@ double my_pow10(int exp)
     else return 0;
 }
 
-asm(".globl HaltError   \n"
-"HaltError:     mr 0, 3 \n"
+asm(".globl HaltErrorCrash\n"
+"HaltErrorCrash: mr 0, 3 \n"
 "               .long 0 \n"
 );
+
+void __attribute__((noreturn)) HaltErrorCrash(ULONG);
+
+void __attribute__((noreturn)) HaltError(ULONG err)
+{
+    kprintf("[PPC] Dying on HaltError %08x\n", err);
+    HaltErrorCrash(err);
+}
 
 int my_log10(double v)
 {
