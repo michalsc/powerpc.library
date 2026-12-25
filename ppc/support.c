@@ -572,7 +572,9 @@ void putByte(void *vdata, char c)
 {
     struct PutCharData *data = (struct PutCharData*)vdata;
     data->buffer[data->position++] = c;
-    if (c == 0 || data->position == sizeof(data->buffer)) {
+    /* a full buffer is handed over one byte early and terminated: Emu68 prints up to the NUL */
+    if (c == 0 || data->position == sizeof(data->buffer) - 1) {
+        data->buffer[data->position] = 0;
         *(char**)0xbfff04 = data->buffer;
         data->position = 0;
     }

@@ -39,7 +39,13 @@ struct PutCharData {
 static void putch(REGARG(UBYTE data, "d0"), REGARG(struct PutCharData* chdata, "a3"))
 {
     chdata->buffer[chdata->position++] = data;
-    if (data == 0 || chdata->position == sizeof(chdata->buffer)) {
+    /*
+        Emu68 prints the string up to its NUL. A full buffer is handed over one
+        byte early and terminated, otherwise the output ran past the buffer into
+        whatever followed it on the stack (garbage every 256 characters).
+    */
+    if (data == 0 || chdata->position == sizeof(chdata->buffer) - 1) {
+        chdata->buffer[chdata->position] = 0;
         *(char**)0xbfff04 = chdata->buffer;
         chdata->position = 0;
     }

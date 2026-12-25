@@ -22,7 +22,9 @@ struct PutCharData {
 static void putch(REGARG(UBYTE data, "d0"), REGARG(struct PutCharData* chdata, "a3"))
 {
     chdata->buffer[chdata->position++] = data;
-    if (data == 0 || chdata->position == sizeof(chdata->buffer)) {
+    /* a full buffer is handed over one byte early and terminated: Emu68 prints up to the NUL */
+    if (data == 0 || chdata->position == sizeof(chdata->buffer) - 1) {
+        chdata->buffer[chdata->position] = 0;
         *(char**)0xbfff04 = chdata->buffer;
         chdata->position = 0;
     }
