@@ -110,6 +110,18 @@ void commonRemTask(REGARG(struct Task* myTask, "a1"), REGARG(ULONG flag, "d0"), 
             {
                 found->mt_Port->mp_SigBit = -1;
             }
+            /*
+                Frames the PPC side sent before the entry came off the list are
+                still queued; the interrupt drops any later ones (MirrorPortAlive).
+                Give the queued ones back instead of losing them with the port.
+            */
+            {
+                struct Message* msg;
+                while ((msg = GetMsg(found->mt_Port)) != NULL)
+                {
+                    FreeMsgFrame(PowerPCBase, (struct MsgFrame*)msg);
+                }
+            }
             DeleteMsgPort(found->mt_Port);
             FreeVec(found);
         }
