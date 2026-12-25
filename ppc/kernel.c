@@ -200,6 +200,36 @@ void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
     setDEC(PowerPCBase->pp_StdQuantum);
 }
 
+/*
+    Top of the idle stack: the boot stack the reset vector sets up (r1 = 0xffefff00,
+    see init.c), less one minimal frame. Start() never returns, so its frame is dead
+    once the kernel idles.
+*/
+#define IDLE_STACK_TOP  (0xffefff00 - 64)
+
+/* The idle task: no context of its own, every exit with no task running comes back here */
+static void __attribute__((noreturn, used)) IdleLoop(void)
+{
+    while (1) { asm volatile(".long 0x7c00007c" ::: "memory"); }   /* wait */
+}
+
+/*
+    Point the idle frame at a fresh IdleLoop: supervisor, EE on, own stack. Nothing
+    from where idle was interrupted is kept -- there is nothing to keep -- so a fault
+    with no task running is reported once and the kernel goes back to idling instead
+    of returning to the faulting instruction. MSR is what Start() runs idle with.
+*/
+static void ResetIdleFrame(struct PrivatePPCBase* PowerPCBase)
+{
+    struct iframe* idle = (struct iframe*)PowerPCBase->pp_iFrame;
+
+    idle->if_Context.ec_UPC.ec_SRR0 = (ULONG)IdleLoop;
+    idle->if_Context.ec_SRR1        = MSR_IP | MSR_EE;
+    idle->if_Context.ec_GPR[1]      = IDLE_STACK_TOP;
+
+    *(volatile ULONG*)IDLE_STACK_TOP = 0;      /* end of the back chain */
+}
+
 void Start()
 {
     /* 
@@ -235,6 +265,17 @@ void Start()
 
     LibBaseSetup(PowerPCBase);
 
+    /*
+        pp_iFrame is valid before the first exception. The 68k allocates it without
+        MEMF_CLEAR, so clear it once: LoadFrame also loads FPRs and FPSCR from it.
+    */
+    {
+        ULONG* p = (ULONG*)PowerPCBase->pp_iFrame;
+        for (ULONG i = 0; i < sizeof(struct iframe) / sizeof(ULONG); i++)
+            p[i] = 0;
+    }
+    ResetIdleFrame(PowerPCBase);
+
     kprintf("[PPC] Ringing m68k back\n");
 
     boot->status = XBOOT_OK;
@@ -253,7 +294,7 @@ void Start()
 
     kprintf("[PPC] Packet sent\n");
 
-    while(1) { asm volatile(".long 0x7c00007c" ::: "memory"); }   /* wait */
+    IdleLoop();
 }
 
 void InsertOnPri(struct PrivatePPCBase* PowerPCBase, struct List* list, struct TaskPPC* myTask)
@@ -2006,6 +2047,12 @@ ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe
     else if ((ExceptionVector == VEC_EXTERNAL) || scheduledInSC)
     {
         decAfterExternal(PowerPCBase, taskAtEntry);
+    }
+
+    /* leaving to idle (from idle, or after the last task waited or crashed): fresh IdleLoop */
+    if (!(PowerPCBase->pp_ThisPPCProc))
+    {
+        ResetIdleFrame(PowerPCBase);
     }
 
     /*
