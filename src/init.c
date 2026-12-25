@@ -310,7 +310,7 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
     /* Property not found for reasons. Cannot continue now. */
     if (emu68_ver == NULL) return NULL;
 
-    bug("[PPC.m68k] emu68 version: %ld.%ld.%ld\n", emu68_ver[0], emu68_ver[1], emu68_ver[2]);
+    bug("[PPC.m68k] Emu68 version: %ld.%ld.%ld\n", emu68_ver[0], emu68_ver[1], emu68_ver[2]);
 
     #if 0
     /* Order of check is important. For Emu68 versions < 1.0.9999 there is no support! */

@@ -6,8 +6,8 @@
 # with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 cmake_minimum_required(VERSION 3.14.0)
-project(Emu68-PowerPC-ROM VERSION 0.1.0)
-set(PROJECT_VERSION 0.1.0)
+project(Emu68-PowerPC-ROM VERSION 1.0.0)
+set(PROJECT_VERSION 1.0.0)
 
 find_program(GZIP gzip REQUIRED)
 find_program(XXD xxd REQUIRED)
