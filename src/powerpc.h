@@ -156,6 +156,19 @@ _Static_assert(sizeof(struct MFSide) <= 64, "MFSide fits one line");
 _Static_assert(offsetof(struct PrivatePPCBase, pp_SidePPC) -
                offsetof(struct PrivatePPCBase, pp_SideM68k) == 64, "sides on separate lines");
 
+/*
+    Words used with lwarx/stwcx. (LockMutexPPC) must be 4-byte aligned. The library
+    is built with -fpack-struct=2, so a struct change could silently break that.
+*/
+_Static_assert(offsetof(struct PrivatePPCBase, pp_Mutex) % 4 == 0, "pp_Mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemWaitList.ls_Reserved) % 4 == 0, "pp_SemWaitList mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemTaskList.ls_Reserved) % 4 == 0, "pp_SemTaskList mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemSemList.ls_Reserved) % 4 == 0, "pp_SemSemList mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemPortList.ls_Reserved) % 4 == 0, "pp_SemPortList mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemSnoopList.ls_Reserved) % 4 == 0, "pp_SemSnoopList mutex word-aligned");
+_Static_assert(offsetof(struct PrivatePPCBase, pp_SemMemory.ls_Reserved) % 4 == 0, "pp_SemMemory mutex word-aligned");
+_Static_assert(offsetof(struct NewTask, nt_SSReserved1) % 4 == 0, "task port semaphore mutex word-aligned");
+
 #if defined(__mc68000__)
 #  define pp_MFSelf   pp_SideM68k
 #  pragma GCC poison  pp_SidePPC
