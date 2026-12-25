@@ -36,6 +36,28 @@
 #define DTRACE(x) /* x */   /* round-trip trace, see support.h */
 #endif
 
+/*
+    Is this port still the port of a registered mirror? commonRemTask takes the
+    entry off pp_MirrorList before it deletes the port, so a frame for a mirror
+    that has just ended is not put into freed memory. Runs in the interrupt, so
+    the list cannot change under the walk; Remove/AddHead keep it consistent in
+    the forward direction at every step.
+*/
+static BOOL MirrorPortAlive(struct PrivatePPCBase *PPCBase, struct MsgPort *port)
+{
+    struct MirrorTask *currMir = (struct MirrorTask *)PPCBase->pp_MirrorList.mlh_Head;
+    struct MirrorTask *nxtMir;
+
+    while ((nxtMir = (struct MirrorTask *)currMir->mt_Node.mln_Succ) != NULL)
+    {
+        if (currMir->mt_Port == port)
+            return TRUE;
+        currMir = nxtMir;
+    }
+
+    return FALSE;
+}
+
 int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
 {
     struct ExecBase *SysBase = PPCBase->pp_Public.PPC_SysLib;
@@ -56,7 +78,12 @@ int OnInterrupt(REGARG(struct PrivatePPCBase *PPCBase, "a1"))
                 case ID_FAIL:
                 {
                     struct MsgPort* mirrorPort;
-                    if (mirrorPort = msgFrame->mf_MirrorPort)
+                    if ((mirrorPort = msgFrame->mf_MirrorPort) && !MirrorPortAlive(PPCBase, mirrorPort))
+                    {
+                        /* the mirror has ended and its port is gone or going: drop the frame */
+                        FreeMsgFrame(PPCBase, msgFrame);
+                    }
+                    else if (mirrorPort)
                     {
                         if (msgFrame->mf_Identifier == ID_T68K)
                         {
