@@ -13,9 +13,6 @@
 #include "libfunc.h"
 #include "support.h"
 
-#define UNDEFINED(name) \
-    void L_##name(struct PPCBase*) { DERR(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED!\n")); while(1); }
-
 #define IGNORE(name) \
     void L_##name(struct PPCBase*) { DERR(kprintf("[PPC] powerpc.library/" #name " NOT IMPLEMENTED, IGNORED!\n")); }
 
