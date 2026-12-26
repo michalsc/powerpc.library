@@ -774,6 +774,10 @@ void starter_task(struct PrivatePPCBase * PPCBase)
 
     bug("[PPC.m68k] dos.library opened at %08lx\n", (ULONG)DOSBase);
 
+    /* Update fields in PowerPCBase, otherwise some software may crash */
+    PPCBase->pp_Public.PPC_DosLib = DOSBase;
+    PPCBase->pp_Public.PPC_DosVer = (UBYTE)DOSBase->lib_Version;
+
     const struct TagItem tags[] = {
         { NP_Entry,     (ULONG)powerpc_proc },
         { NP_Priority,  5 },
