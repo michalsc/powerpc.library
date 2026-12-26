@@ -20,12 +20,20 @@ endif()
 add_library(powerpc INTERFACE)
 target_include_directories(powerpc INTERFACE include)
 
+# The PPC ROM is configured and built in its own CMake run. The m68k environment of the
+# build container (CMAKE_TOOLCHAIN_FILE, CC, CXX, ... from the environment) must not
+# reach it: the try_compile projects of that run would otherwise pick up the m68k
+# toolchain from the environment and fail ("CMAKE_C_COMPILER not set").
+set(PPC_CLEAN_ENV ${CMAKE_COMMAND} -E env
+    --unset=CMAKE_TOOLCHAIN_FILE --unset=CMAKE_PREFIX_PATH
+    --unset=CC --unset=CXX --unset=AR --unset=AS --unset=LD --unset=RANLIB)
+
 add_custom_target(build_ppc
-    COMMAND ${CMAKE_COMMAND}
+    COMMAND ${PPC_CLEAN_ENV} ${CMAKE_COMMAND}
         -S ${CMAKE_SOURCE_DIR}/ppc
         -B ${CMAKE_BINARY_DIR}/ppc
-        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/toolchains/ppc-linux-gnu.cmake
-    COMMAND ${CMAKE_COMMAND}
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/toolchains/ppc-linux-gnu.cmake
+    COMMAND ${PPC_CLEAN_ENV} ${CMAKE_COMMAND}
         --build ${CMAKE_BINARY_DIR}/ppc
     COMMAND ${CMAKE_COMMAND}
         -E copy ${CMAKE_BINARY_DIR}/ppc/ppc_rom.h ${CMAKE_BINARY_DIR}/ppc_rom.h
