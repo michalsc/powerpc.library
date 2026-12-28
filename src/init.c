@@ -367,4 +367,6 @@ APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
 
         start_powerpc_proc(PPCBase);
     }
+
+    return PPCBase;
 }

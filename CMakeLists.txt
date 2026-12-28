@@ -30,13 +30,13 @@ set(PPC_CLEAN_ENV ${CMAKE_COMMAND} -E env
 
 add_custom_target(build_ppc
     COMMAND ${PPC_CLEAN_ENV} ${CMAKE_COMMAND}
-        -S ${CMAKE_SOURCE_DIR}/ppc
-        -B ${CMAKE_BINARY_DIR}/ppc
+        -S ${CMAKE_CURRENT_SOURCE_DIR}/ppc
+        -B ${CMAKE_CURRENT_BINARY_DIR}/ppc
         -DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/toolchains/ppc-linux-gnu.cmake
     COMMAND ${PPC_CLEAN_ENV} ${CMAKE_COMMAND}
-        --build ${CMAKE_BINARY_DIR}/ppc
+        --build ${CMAKE_CURRENT_BINARY_DIR}/ppc
     COMMAND ${CMAKE_COMMAND}
-        -E copy ${CMAKE_BINARY_DIR}/ppc/ppc_rom.h ${CMAKE_BINARY_DIR}/ppc_rom.h
+        -E copy ${CMAKE_CURRENT_BINARY_DIR}/ppc/ppc_rom.h ${CMAKE_CURRENT_BINARY_DIR}/ppc_rom.h
     USES_TERMINAL
 )
 
@@ -82,5 +82,5 @@ target_link_libraries(powerpc.library devicetree amiga)
 set_target_properties(powerpc.library PROPERTIES LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ldscript.lds)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/.git/index)
 
-install(FILES ${CMAKE_BINARY_DIR}/ppc_rom.h DESTINATION .)
-install(FILES ${CMAKE_BINARY_DIR}/powerpc.library.h DESTINATION .)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ppc_rom.h DESTINATION .)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/powerpc.library.h DESTINATION .)
