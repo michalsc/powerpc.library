@@ -73,38 +73,16 @@ __asm__("\n"
 "       stwu    %%r30,4(%%r3)                       \n"
 "       stwu    %%r31,4(%%r3)                       \n"
 
-"       stfdu   %%f0,4(%%r3)                        \n"
-"       stfdu   %%f1,8(%%r3)                        \n"
-"       stfdu   %%f2,8(%%r3)                        \n"
-"       stfdu   %%f3,8(%%r3)                        \n"
-"       stfdu   %%f4,8(%%r3)                        \n"
-"       stfdu   %%f5,8(%%r3)                        \n"
-"       stfdu   %%f6,8(%%r3)                        \n"
-"       stfdu   %%f7,8(%%r3)                        \n"
-"       stfdu   %%f8,8(%%r3)                        \n"
-"       stfdu   %%f9,8(%%r3)                        \n"
-"       stfdu   %%f10,8(%%r3)                       \n"
-"       stfdu   %%f11,8(%%r3)                       \n"
-"       stfdu   %%f12,8(%%r3)                       \n"
-"       stfdu   %%f13,8(%%r3)                       \n"
-"       stfdu   %%f14,8(%%r3)                       \n"
-"       stfdu   %%f15,8(%%r3)                       \n"
-"       stfdu   %%f16,8(%%r3)                       \n"
-"       stfdu   %%f17,8(%%r3)                       \n"
-"       stfdu   %%f18,8(%%r3)                       \n"
-"       stfdu   %%f19,8(%%r3)                       \n"
-"       stfdu   %%f20,8(%%r3)                       \n"
-"       stfdu   %%f21,8(%%r3)                       \n"
-"       stfdu   %%f22,8(%%r3)                       \n"
-"       stfdu   %%f23,8(%%r3)                       \n"
-"       stfdu   %%f24,8(%%r3)                       \n"
-"       stfdu   %%f25,8(%%r3)                       \n"
-"       stfdu   %%f26,8(%%r3)                       \n"
-"       stfdu   %%f27,8(%%r3)                       \n"
-"       stfdu   %%f28,8(%%r3)                       \n"
-"       stfdu   %%f29,8(%%r3)                       \n"
-"       stfdu   %%f30,8(%%r3)                       \n"
-"       stfdu   %%f31,8(%%r3)                       \n"
+/*
+    THE FP REGISTERS ARE NOT SAVED HERE: storeFrame protects the registers of the C
+    caller, which holds no values in FP registers. The FP state of the task itself
+    is kept by the kernel, per task (StoreFrame/LoadFrame, or lazily through
+    pp_FPUOwner). For a nested RunPPC, where an outer PPC function waits in Run68K
+    with values of its own in f0-f31, SetupRunPPC saves them into storeFrame and
+    restores them after this routine (nested = TRUE), as this code did before.
+    Only f1-f8 are touched here, as the RunPPC contract wants (PP_FREGS in and
+    out); FPSCR was never saved here.
+*/
 
 "       lwz     %%r7,%[PP_STACK](%%r5)              \n"
 "       lwz     %%r8,%[PP_STACKSIZE](%%r5)          \n"
@@ -277,38 +255,10 @@ __asm__("\n"
 "       lwzu    %%r30,4(%%r3)                       \n"
 "       lwzu    %%r31,4(%%r3)                       \n"
 
-"       lfdu    %%f0,4(%%r3)                        \n"
-"       lfdu    %%f1,8(%%r3)                        \n"
-"       lfdu    %%f2,8(%%r3)                        \n"
-"       lfdu    %%f3,8(%%r3)                        \n"
-"       lfdu    %%f4,8(%%r3)                        \n"
-"       lfdu    %%f5,8(%%r3)                        \n"
-"       lfdu    %%f6,8(%%r3)                        \n"
-"       lfdu    %%f7,8(%%r3)                        \n"
-"       lfdu    %%f8,8(%%r3)                        \n"
-"       lfdu    %%f9,8(%%r3)                        \n"
-"       lfdu    %%f10,8(%%r3)                       \n"
-"       lfdu    %%f11,8(%%r3)                       \n"
-"       lfdu    %%f12,8(%%r3)                       \n"
-"       lfdu    %%f13,8(%%r3)                       \n"
-"       lfdu    %%f14,8(%%r3)                       \n"
-"       lfdu    %%f15,8(%%r3)                       \n"
-"       lfdu    %%f16,8(%%r3)                       \n"
-"       lfdu    %%f17,8(%%r3)                       \n"
-"       lfdu    %%f18,8(%%r3)                       \n"
-"       lfdu    %%f19,8(%%r3)                       \n"
-"       lfdu    %%f20,8(%%r3)                       \n"
-"       lfdu    %%f21,8(%%r3)                       \n"
-"       lfdu    %%f22,8(%%r3)                       \n"
-"       lfdu    %%f23,8(%%r3)                       \n"
-"       lfdu    %%f24,8(%%r3)                       \n"
-"       lfdu    %%f25,8(%%r3)                       \n"
-"       lfdu    %%f26,8(%%r3)                       \n"
-"       lfdu    %%f27,8(%%r3)                       \n"
-"       lfdu    %%f28,8(%%r3)                       \n"
-"       lfdu    %%f29,8(%%r3)                       \n"
-"       lfdu    %%f30,8(%%r3)                       \n"
-"       lfdu    %%f31,8(%%r3)                       \n"
+/*
+    No FPRs here either: see the save above. f1-f8 have been stored to PP_FREGS
+    already; the other FP registers stay as the called function left them.
+*/
 
 "       lwz     %%r3,200(%%r1)                      \n"
 "       lwz     %%r1,0(%%r1)                        \n"
@@ -327,7 +277,96 @@ __asm__("\n"
     __builtin_unreachable();
 }
 
-void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
+/*
+    A NESTED RunPPC KEEPS ALL FP REGISTERS OF THE OUTER PPC FUNCTION. That function
+    called Run68K, the 68k side made a RunPPC, and its ID_TPPC reached WaitFor68K,
+    which calls SetupRunPPC with nested = TRUE. RunCPP used to save and restore
+    f0-f31 around every call, into storeFrame; it no longer does, because for the
+    outermost call (StartTask) there is nothing to keep. For a nested call they go
+    to storeFrame.if_Context.ec_FPR (RunCPP writes only bytes 0-127 of storeFrame,
+    its GPRs), and come back right after RunCPP, where its own restore used to be:
+    the outer function sees f0-f31 across Run68K unchanged, also the volatile
+    f0-f13 and whatever an inner function that breaks the ABI leaves in f14-f31.
+    f1-f8 are in PP_FREGS by then.
+    No clobbers (see kernel.c, LoadFPU): this code holds no values in FP registers.
+*/
+static inline void SaveFPRs(DOUBLE *fpr)
+{
+    asm volatile(
+"       stfd    0, 0(%0)  \n"
+"       stfd    1, 8(%0)  \n"
+"       stfd    2, 16(%0)  \n"
+"       stfd    3, 24(%0)  \n"
+"       stfd    4, 32(%0)  \n"
+"       stfd    5, 40(%0)  \n"
+"       stfd    6, 48(%0)  \n"
+"       stfd    7, 56(%0)  \n"
+"       stfd    8, 64(%0)  \n"
+"       stfd    9, 72(%0)  \n"
+"       stfd    10, 80(%0)  \n"
+"       stfd    11, 88(%0)  \n"
+"       stfd    12, 96(%0)  \n"
+"       stfd    13, 104(%0)  \n"
+"       stfd    14, 112(%0)  \n"
+"       stfd    15, 120(%0)  \n"
+"       stfd    16, 128(%0)  \n"
+"       stfd    17, 136(%0)  \n"
+"       stfd    18, 144(%0)  \n"
+"       stfd    19, 152(%0)  \n"
+"       stfd    20, 160(%0)  \n"
+"       stfd    21, 168(%0)  \n"
+"       stfd    22, 176(%0)  \n"
+"       stfd    23, 184(%0)  \n"
+"       stfd    24, 192(%0)  \n"
+"       stfd    25, 200(%0)  \n"
+"       stfd    26, 208(%0)  \n"
+"       stfd    27, 216(%0)  \n"
+"       stfd    28, 224(%0)  \n"
+"       stfd    29, 232(%0)  \n"
+"       stfd    30, 240(%0)  \n"
+"       stfd    31, 248(%0)  \n"
+    :: "b"(fpr) : "memory");
+}
+
+static inline void RestoreFPRs(DOUBLE *fpr)
+{
+    asm volatile(
+"       lfd     0, 0(%0)  \n"
+"       lfd     1, 8(%0)  \n"
+"       lfd     2, 16(%0)  \n"
+"       lfd     3, 24(%0)  \n"
+"       lfd     4, 32(%0)  \n"
+"       lfd     5, 40(%0)  \n"
+"       lfd     6, 48(%0)  \n"
+"       lfd     7, 56(%0)  \n"
+"       lfd     8, 64(%0)  \n"
+"       lfd     9, 72(%0)  \n"
+"       lfd     10, 80(%0)  \n"
+"       lfd     11, 88(%0)  \n"
+"       lfd     12, 96(%0)  \n"
+"       lfd     13, 104(%0)  \n"
+"       lfd     14, 112(%0)  \n"
+"       lfd     15, 120(%0)  \n"
+"       lfd     16, 128(%0)  \n"
+"       lfd     17, 136(%0)  \n"
+"       lfd     18, 144(%0)  \n"
+"       lfd     19, 152(%0)  \n"
+"       lfd     20, 160(%0)  \n"
+"       lfd     21, 168(%0)  \n"
+"       lfd     22, 176(%0)  \n"
+"       lfd     23, 184(%0)  \n"
+"       lfd     24, 192(%0)  \n"
+"       lfd     25, 200(%0)  \n"
+"       lfd     26, 208(%0)  \n"
+"       lfd     27, 216(%0)  \n"
+"       lfd     28, 224(%0)  \n"
+"       lfd     29, 232(%0)  \n"
+"       lfd     30, 240(%0)  \n"
+"       lfd     31, 248(%0)  \n"
+    :: "b"(fpr) : "memory");
+}
+
+void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame, BOOL nested)
 {
     LockMutexPPC(&PowerPCBase->pp_Mutex);
     struct TaskPPC* myTask = PowerPCBase->pp_ThisPPCProc;
@@ -360,7 +399,13 @@ void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 
     struct iframe storeFrame;
 
+    if (nested)
+        SaveFPRs(storeFrame.if_Context.ec_FPR);
+
     RunCPP((struct iframe*)&storeFrame, myCode, &myFrame->mf_PPCArgs);
+
+    if (nested)
+        RestoreFPRs(storeFrame.if_Context.ec_FPR);
 
     struct MsgFrame* newFrame = CreateMsgFramePPC(PowerPCBase);
 
@@ -391,7 +436,7 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 {
     DFUNC(kprintf("[PPC] powerpc.library/StartTask(%08x)\n", myFrame));
 
-    SetupRunPPC(PowerPCBase, myFrame);
+    SetupRunPPC(PowerPCBase, myFrame, FALSE);     /* outermost: no FP values above */
 
     struct TaskPPC* myTask = PowerPCBase->pp_ThisPPCProc;
     struct PrivateTask* myPTask = (struct PrivateTask*)myTask;
@@ -420,7 +465,7 @@ void L_StartTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
                 {
                     case ID_TPPC:
                     {
-                        SetupRunPPC(PowerPCBase, newFrame);
+                        SetupRunPPC(PowerPCBase, newFrame, FALSE);
                         break;
                     }
                     case ID_END:

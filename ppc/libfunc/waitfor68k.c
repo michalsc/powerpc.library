@@ -93,7 +93,7 @@ LONG L_WaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct)
                     }
                     case ID_TPPC:
                     {
-                        SetupRunPPC(PowerPCBase, myFrame);
+                        SetupRunPPC(PowerPCBase, myFrame, TRUE);   /* nested: keeps the outer FPRs (starttask.c) */
                         break;
                     }
                     case ID_DNLL:

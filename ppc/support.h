@@ -245,7 +245,7 @@ static inline void __attribute__((noreturn)) TaskHalt(void)
     __builtin_unreachable();
 }
 LONG IntWaitFor68K(struct PrivatePPCBase* PowerPCBase, struct PPCArgs* PPStruct);
-void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame);
+void SetupRunPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame, BOOL nested);
 APTR AllocatePPC(struct PrivatePPCBase* PowerPCBase, struct MemHeader* memHeader, ULONG byteSize);
 void DeallocatePPC(struct PrivatePPCBase* PowerPCBase, struct MemHeader* memHeader, APTR memoryBlock, ULONG byteSize);
 void MergeIntMsgs(struct PrivatePPCBase* PowerPCBase, struct MsgPortPPC* port);
