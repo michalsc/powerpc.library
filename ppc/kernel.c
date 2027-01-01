@@ -32,6 +32,7 @@
 #include "../src/constants.h"
 #include "prirule.h"
 #include "libfunc.h"
+#include "mmu.h"
 
 /* DEBUG: log every change of the FPU owner (lazy FPU; one line per exchange) */
 #define DEBUG_LAZY_FPU 0
@@ -244,7 +245,7 @@ static void ResetIdleFrame(struct PrivatePPCBase* PowerPCBase)
     struct iframe* idle = (struct iframe*)PowerPCBase->pp_iFrame;
 
     idle->if_Context.ec_UPC.ec_SRR0 = (ULONG)IdleLoop;
-    idle->if_Context.ec_SRR1        = MSR_IP | MSR_EE;
+    idle->if_Context.ec_SRR1        = MSR_IP | MSR_EE | PowerPCBase->pp_MMUMsr;
     idle->if_Context.ec_GPR[1]      = IDLE_STACK_TOP;
 
     *(volatile ULONG*)IDLE_STACK_TOP = 0;      /* end of the back chain */
@@ -279,6 +280,15 @@ void Start()
 
     setBASE(PowerPCBase);
 
+    /* ExceptionEntry and new tasks take MSR_IR|MSR_DR from here: on only once MMUInit has run */
+    PowerPCBase->pp_MMUMsr = 0;
+
+#if HAVE_MMU
+    /* Translation on before anything can take an exception */
+    if (boot->mmu_flags & XBOOT_MMU_ON)
+        MMUInit(PowerPCBase, boot->mmu_htab, boot->mmu_test);
+#endif
+
     PatchLVOTable(&PowerPCBase->pp_Public);
 
     mf_side_init(&PowerPCBase->pp_MFSelf, shared, (struct MsgFrame *)boot->ppc_pool, boot->ppc_frames);
@@ -305,6 +315,15 @@ void Start()
             p[i] = 0;
     }
     ResetIdleFrame(PowerPCBase);
+
+#if HAVE_MMU
+    /* The tests take DSIs, which go through pp_iFrame: the idle frame is set up again */
+    if ((boot->mmu_flags & XBOOT_MMU_TEST) && PowerPCBase->pp_MMUMsr)
+    {
+        MMUTest(PowerPCBase);
+        ResetIdleFrame(PowerPCBase);
+    }
+#endif
 
     kprintf("[PPC] Ringing m68k back\n");
 
@@ -1618,7 +1637,7 @@ void DispatchPPC(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
 
     struct iframe* newFrame = (struct iframe*)&newTask->nt_Context;
 
-    newFrame->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT;
+    newFrame->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT | PowerPCBase->pp_MMUMsr;
     newFrame->if_Context.ec_UPC.ec_SRR0 = *((ULONG*)((ULONG)PowerPCBase + 2 + _LVOStartTask));
     newFrame->if_Context.ec_GPR[1] = (ULONG)newTask->nt_Task.pt_Task.tp_Task.tc_SPReg;
     newFrame->if_Context.ec_GPR[2] = 0;
@@ -1670,7 +1689,7 @@ void SwitchPPC(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe)
             }
             currTask = NULL;
             PowerPCBase->pp_ThisPPCProc = currTask;
-            iframe->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT;
+            iframe->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT | PowerPCBase->pp_MMUMsr;
             iframe->if_Context.ec_UPC.ec_SRR0 = 0; //(PowerPCBase->pp_PPCMemBase) + OFFSET_SYSMEM;
             // ???
         }
@@ -1953,6 +1972,20 @@ static void decAfterExternal(struct PrivatePPCBase* PowerPCBase, struct TaskPPC*
 ULONG Exception_Entry(struct PrivatePPCBase * PowerPCBase, struct iframe *iframe)
 {
     PowerPCBase->pp_ExceptionMode = -1;
+
+#if HAVE_MMU
+    /*
+        A page fault goes straight back to the faulting instruction: no time slice is
+        restarted and, with no task running, the interrupted code resumes (the boot tests
+        in Start()) instead of a fresh idle frame.
+    */
+    if (((iframe->if_Context.ec_ExcID & 0xfff0) == VEC_DATASTORAGE && MMUDataFault(PowerPCBase, iframe)) ||
+        ((iframe->if_Context.ec_ExcID & 0xfff0) == VEC_INSTSTORAGE && MMUInstFault(PowerPCBase, iframe)))
+    {
+        PowerPCBase->pp_ExceptionMode = 0;
+        return 0;
+    }
+#endif
 
     /* the task running at entry, so that the exit of an external interrupt can tell whether one was switched in (T1); only the pointer is read */
     struct TaskPPC* taskAtEntry = PowerPCBase->pp_ThisPPCProc;

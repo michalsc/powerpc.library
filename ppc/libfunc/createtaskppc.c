@@ -150,7 +150,7 @@ struct TaskPPC* L_CreateTaskPPC(struct PrivatePPCBase* PowerPCBase, struct TagIt
                                         L_AddHeadPPC(PowerPCBase, (struct List*)&newTask->tp_Task.tc_MemEntry, (struct Node*)memFrameml);
 
                                         memFrame->if_Context.ec_UPC.ec_SRR0 = myCode;
-                                        memFrame->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT;
+                                        memFrame->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT | PowerPCBase->pp_MMUMsr;
                                         memFrame->if_Context.ec_GPR[2] = getR2();
 
                                         /*

@@ -30,6 +30,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/powerpc.h>
+#include <proto/devicetree.h>
 
 #include "powerpc.h"
 #include "powerpc_private.h"
@@ -498,6 +499,38 @@ void powerpc_proc()
     
     boot->ppc_pool = (uint32_t)AllocVec(MF_POOL_FRAMES * sizeof(struct MsgFrame), MEMF_PUBLIC | MEMF_CLEAR);
     boot->ppc_frames = MF_POOL_FRAMES;
+
+#if HAVE_MMU
+    /* PPC MMU switches, set by the ppc overlay of Emu68 (see src/config.h) */
+    {
+        APTR DeviceTreeBase = OpenResource("devicetree.resource");
+        APTR diag = DeviceTreeBase ? DT_OpenKey("/emu68/diag") : NULL;
+
+        if (diag)
+        {
+            if (DT_FindProperty(diag, "powerpc-mmu-test"))
+                boot->mmu_flags = XBOOT_MMU_ON | XBOOT_MMU_TEST;
+            else if (DT_FindProperty(diag, "powerpc-mmu"))
+                boot->mmu_flags = XBOOT_MMU_ON;
+        }
+    }
+
+    /*
+        Page table for the PPC MMU. It has to be aligned to its size, exec has no aligned
+        allocation: up to 64 KB are wasted. Never freed, the PPC uses it until reset.
+    */
+    if (boot->mmu_flags & XBOOT_MMU_ON)
+    {
+        ULONG mem = (ULONG)AllocVec(2 * MMU_HTAB_SIZE + MMU_TEST_PAGES * 4096, MEMF_PUBLIC | MEMF_CLEAR);
+
+        if (mem)
+        {
+            boot->mmu_htab = (mem + MMU_HTAB_SIZE - 1) & ~(MMU_HTAB_SIZE - 1);
+            boot->mmu_test = boot->mmu_htab + MMU_HTAB_SIZE;
+        }
+        bug("[PPC.m68k] MMU on (flags %ld), page table at %08lx\n", boot->mmu_flags, boot->mmu_htab);
+    }
+#endif
 
     bug("[PPC.m68k] Boot message for PPC kernel at %08lx\n", (ULONG)boot);
 

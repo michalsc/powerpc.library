@@ -126,17 +126,19 @@ asm volatile(
 "       mfsrr1  %%r0                                    \n"
 "       mtsprg1 %%r0                                    \n" // SPRG1 == SRR1
 
-"       mfmsr   %%r0                                    \n"
-"       ori     %%r0, %%r0, %[MSR_FLAGS]                \n"
-"       mtmsr   %%r0                                    \n" // Reenable MMU
-"       sync                                            \n" // Also reenable FPU
-"       isync                                           \n"
-
 "       stwu    %%r1, -%[STACK_ALLOC](%%r1)             \n" // Create frame on stack large enough to skip red zone
-
+                                                            // Still untranslated: the MMU maps one to one (ppc/mmu.c)
 "       mfcr    %%r0                                    \n" // Back-up CR on stack
 "       stw     %%r0, 4(%%r1)                           \n"
 "       stw     %%r4, 8(%%r1)                           \n" // Back-up r4 on stack
+
+"       mfspr   %%r4, %[BASEREG]                        \n"
+"       lwz     %%r4, %[MMUMSR](%%r4)                   \n" // MSR_IR|MSR_DR if the MMU is on, else 0
+"       mfmsr   %%r0                                    \n"
+"       or      %%r0, %%r0, %%r4                        \n"
+"       mtmsr   %%r0                                    \n" // Reenable MMU
+"       sync                                            \n"
+"       isync                                           \n"
 
 "       mfspr   %%r4, %[BASEREG]                        \n" // Load PowerPC base from special SPR
 "       lwz     %%r4, %[POWERPCBASE_THISPPCTASK](%%r4)  \n" // Get PowerPC ThisTask
@@ -189,7 +191,7 @@ asm volatile(
  [IF_CONTEXT_GPR0]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[0])),
  [IF_CONTEXT_GPR3]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[3])),
  [IF_CONTEXT_GPR4]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[4])),
- [MSR_FLAGS]"i"(MSR_IR|MSR_DR),     /* MSR_FP: StoreFrame, eager mode only */
+ [MMUMSR]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_MMUMsr)),  /* MSR_FP: StoreFrame, eager mode only */
  [BASEREG]"i"(SPR_BASEREG),
  [STACK_ALLOC]"i"(STACK_ALLOC_SIZE),
  [NULL_FRAME]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_iFrame))

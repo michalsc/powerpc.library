@@ -93,7 +93,16 @@ struct XBoot {
     uint32_t            ppc_pool;       /* PPC-owned frames, 64-byte aligned */
     uint32_t            ppc_frames;
     volatile uint32_t   status;         /* written by PPC only */
+    uint32_t            mmu_flags;      /* HAVE_MMU: XBOOT_MMU_*, from /emu68/diag */
+    uint32_t            mmu_htab;       /* hashed page table, 64 KB, 64 KB aligned, or 0 */
+    uint32_t            mmu_test;       /* MMU_TEST_PAGES pages for the boot tests */
 };
+
+#define XBOOT_MMU_ON    1               /* powerpc-mmu */
+#define XBOOT_MMU_TEST  2               /* powerpc-mmu-test */
+
+#define MMU_HTAB_SIZE   0x10000         /* HTABMASK 0: 1024 PTE groups */
+#define MMU_TEST_PAGES  4
 
 /* ------------------------------------------------------------------ */
 /* Per-CPU private state                                                */

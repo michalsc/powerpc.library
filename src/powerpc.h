@@ -181,6 +181,22 @@ struct PrivatePPCBase {
         MSR[FP] set; every other task traps on its first FP instruction.
     */
     struct TaskPPC*     pp_FPUOwner;
+
+    /*
+        HAVE_MMU (ppc/mmu.c). Used by the PPC only, in exception context or before the
+        first task. pp_MMUProbe is set by the boot tests: a DSI is recorded then and the
+        access skipped, instead of being mapped or reported.
+    */
+    ULONG               pp_MMUMsr;      /* MSR_IR|MSR_DR with the MMU on, else 0: ExceptionEntry, new tasks */
+    ULONG               pp_MMUHTab;
+    ULONG               pp_MMUTest;
+    ULONG               pp_MMUEvict;
+    ULONG               pp_MMUEvicted;
+    ULONG               pp_MMUPageFaults;
+    ULONG               pp_MMUProbe;
+    ULONG               pp_MMUProbeHits;
+    ULONG               pp_MMUProbeDAR;
+    ULONG               pp_MMUProbeDSISR;
 };
 
 _Static_assert(offsetof(struct PrivatePPCBase, pp_FPUOwner) % 4 == 0, "pp_FPUOwner word-aligned");

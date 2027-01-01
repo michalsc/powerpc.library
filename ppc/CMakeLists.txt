@@ -26,6 +26,7 @@ add_executable(ppc_rom
   msgframe.c
   mutex.c
   scheduler.c
+  mmu.c
 
   libfunc/run68k.c
   libfunc/waitfor68k.c
