@@ -6,7 +6,7 @@
 # with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 cmake_minimum_required(VERSION 3.14.0)
-project(powerpc VERSION 20.0)
+project(powerpc VERSION 20.1)
 
 include(cmake/bin2h.cmake)
 include(cmake/verstring.cmake)
