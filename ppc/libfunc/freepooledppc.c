@@ -46,6 +46,7 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
     }
 
     ULONG mem = (ULONG)ptr - 32;
+    ULONG error = 0;
 
     L_ObtainSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
 
@@ -63,7 +64,10 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
         {
             if ((mem >= (ULONG)currPuddle->mh_Lower) && (mem < (ULONG)currPuddle->mh_Upper))
             {
-                DeallocatePPC(PowerPCBase, currPuddle, (APTR)mem, size + 32);
+                if ((error = DeallocatePPC(PowerPCBase, currPuddle, (APTR)mem, size + 32)) != 0)
+                {
+                    break;
+                }
 
                 L_RemovePPC(PowerPCBase, (struct Node*)currPuddle);
 
@@ -85,4 +89,10 @@ void L_FreePooledPPC(struct PrivatePPCBase* PowerPCBase, APTR poolheader, APTR p
     }
 
     L_ReleaseSemaphorePPC(PowerPCBase, (struct SignalSemaphorePPC*)&PowerPCBase->pp_SemMemory);
+
+    /* Freed twice: the task is stopped as before, but no longer as the semaphore's owner */
+    if (error)
+    {
+        HaltError(error);
+    }
 }

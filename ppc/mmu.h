@@ -34,6 +34,13 @@ BOOL MMUDataFault(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe);
 /* ISI from Exception_Entry, the same way as MMUDataFault */
 BOOL MMUInstFault(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe);
 
+struct TaskPPC;
+
+/* Per task MMU state (BAT0-3, segment registers, SDR1) in the frame: see ppc/mmu.c */
+void MMUInitFrame(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe);
+void MMUSaveState(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe);
+void MMURestoreState(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe, struct TaskPPC *task);
+
 #endif
 
 #endif /* _PPC_MMU_H */

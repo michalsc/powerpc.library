@@ -92,6 +92,36 @@ static inline void setSDR1(ULONG value)
     asm volatile("sync; mtspr 25,%0; isync" :: "r"(value) : "memory");
 }
 
+static inline ULONG getSDR1(void)
+{
+    ULONG value;
+    asm volatile("mfspr %0,25" : "=r"(value));
+    return value;
+}
+
+#define GET_BAT(upper, lower, u, l) \
+    asm volatile("mfspr %0,%2; mfspr %1,%3" : "=r"(u), "=r"(l) : "i"(upper), "i"(lower))
+
+/* Pairs 0-3 only: the ones a task may have of its own */
+static void getBAT(int n, BOOL data, ULONG *upper, ULONG *lower)
+{
+    ULONG u = 0, l = 0;
+
+    switch (n + (data ? 4 : 0))
+    {
+        case 0: GET_BAT(528, 529, u, l); break;
+        case 1: GET_BAT(530, 531, u, l); break;
+        case 2: GET_BAT(532, 533, u, l); break;
+        case 3: GET_BAT(534, 535, u, l); break;
+        case 4: GET_BAT(536, 537, u, l); break;
+        case 5: GET_BAT(538, 539, u, l); break;
+        case 6: GET_BAT(540, 541, u, l); break;
+        case 7: GET_BAT(542, 543, u, l); break;
+    }
+    *upper = u;
+    *lower = l;
+}
+
 /* Upper word cleared first, the pair is never half valid */
 #define SET_BAT(upper, lower, u, l) \
     asm volatile("mtspr %0,%2; isync; mtspr %1,%3; mtspr %0,%4; isync" \
@@ -361,9 +391,97 @@ void MMUInit(struct PrivatePPCBase *PowerPCBase, ULONG htab, ULONG test)
         setSDR1(0);
     }
 
+    /* The library's state, given to every new task and to the idle frame */
+    for (int n = 0; n < 4; n++)
+    {
+        getBAT(n, FALSE, &PowerPCBase->pp_MMUBATs[n].ba_ibatu, &PowerPCBase->pp_MMUBATs[n].ba_ibatl);
+        getBAT(n, TRUE, &PowerPCBase->pp_MMUBATs[n].ba_dbatu, &PowerPCBase->pp_MMUBATs[n].ba_dbatl);
+    }
+    for (ULONG n = 0; n < 16; n++)
+        PowerPCBase->pp_MMUSegments[n] = getSR(n);
+    PowerPCBase->pp_MMUSDR1 = getSDR1();
+
     setMSR(getMSR() | MSR_IR | MSR_DR);
 
     kprintf("[PPC] MMU: translation on, SDR1 %08x, BATs 0x00000000-0x%08x\n", htab, MMU_BAT_END - 1);
+}
+
+/* --- Per task state ---------------------------------------------------------------------- */
+
+/*
+    Every task has its own BAT0-3, segment registers and SDR1, as in WarpOS: a task may change them
+    (iFUSION does for its guest), the other tasks and the kernel never see it. The kernel runs
+    untranslated from the exception to the rfi, EA = PA for everything it touches, so it needs no
+    MMU state of its own: the state of the interrupted task goes into its frame at the entry, the
+    state of the frame that resumes is installed at the exit. Only what differs is written; on Emu68
+    a write costs a trip to the main loop, a change drops the shadow tables.
+*/
+
+void MMUInitFrame(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe)
+{
+    for (int n = 0; n < 4; n++)
+        iframe->if_BATs[n] = PowerPCBase->pp_MMUBATs[n];
+    for (int n = 0; n < 16; n++)
+        iframe->if_Segments[n] = PowerPCBase->pp_MMUSegments[n];
+    iframe->if_SDR1 = PowerPCBase->pp_MMUSDR1;
+}
+
+void MMUSaveState(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe)
+{
+    (void)PowerPCBase;
+
+    for (int n = 0; n < 4; n++)
+    {
+        getBAT(n, FALSE, &iframe->if_BATs[n].ba_ibatu, &iframe->if_BATs[n].ba_ibatl);
+        getBAT(n, TRUE, &iframe->if_BATs[n].ba_dbatu, &iframe->if_BATs[n].ba_dbatl);
+    }
+    for (ULONG n = 0; n < 16; n++)
+        iframe->if_Segments[n] = getSR(n);
+    iframe->if_SDR1 = getSDR1();
+}
+
+void MMURestoreState(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe, struct TaskPPC *task)
+{
+    for (int n = 0; n < 4; n++)
+    {
+        const struct BATArray *want = &iframe->if_BATs[n];
+        ULONG u, l;
+
+        getBAT(n, FALSE, &u, &l);
+        if ((u != want->ba_ibatu) || (l != want->ba_ibatl))
+            setBAT(n, FALSE, want->ba_ibatu, want->ba_ibatl);
+
+        getBAT(n, TRUE, &u, &l);
+        if ((u != want->ba_dbatu) || (l != want->ba_dbatl))
+            setBAT(n, TRUE, want->ba_dbatu, want->ba_dbatl);
+    }
+
+    for (ULONG n = 0; n < 16; n++)
+    {
+        if (getSR(n) != iframe->if_Segments[n])
+            setSR(n, iframe->if_Segments[n]);
+    }
+
+    /*
+        tp_Table: the task's page table, a bare HTABORG, set through the WarpOS contract; it wins over
+        the SDR1 the task was interrupted with. HTABMASK is the library's.
+
+        No tlbie loop after a change, although a real 750 needs one: on Emu68 a new SDR1 drops all
+        translations, data and code, by itself (ppc_mmu_work).
+    */
+    ULONG sdr1 = iframe->if_SDR1;
+
+    if (task && task->tp_Table)
+        sdr1 = ((ULONG)task->tp_Table & 0xffff0000) | (PowerPCBase->pp_MMUSDR1 & 0x1ff);
+
+    if (getSDR1() != sdr1)
+        setSDR1(sdr1);
+}
+
+/* Demand paging only for accesses under the library's own page table and segment register */
+static BOOL libraryTranslation(struct PrivatePPCBase *PowerPCBase, ULONG ea)
+{
+    return getSDR1() == PowerPCBase->pp_MMUSDR1 && getSR(ea >> 28) == PowerPCBase->pp_MMUSegments[ea >> 28];
 }
 
 /* --- Faults ------------------------------------------------------------------------------ */
@@ -389,7 +507,12 @@ BOOL MMUDataFault(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe)
         return TRUE;
     }
 
-    if (!PowerPCBase->pp_MMUHTab || !(dsisr & DSISR_NOT_FOUND) || (dar >> 28) == MMU_TEST_SEG)
+    /*
+        A task under a translation of its own (iFUSION's guest) gets its faults reported to its
+        handlers: the library's table is not the one searched.
+    */
+    if (!PowerPCBase->pp_MMUHTab || !(dsisr & DSISR_NOT_FOUND) || (dar >> 28) == MMU_TEST_SEG ||
+        !libraryTranslation(PowerPCBase, dar))
         return FALSE;
 
     const ULONG page = dar & PAGE_MASK;
@@ -429,7 +552,8 @@ BOOL MMUInstFault(struct PrivatePPCBase *PowerPCBase, struct iframe *iframe)
         return TRUE;
     }
 
-    if (!PowerPCBase->pp_MMUHTab || !(cause & SRR1_NOT_FOUND) || (ea >> 28) == MMU_TEST_SEG)
+    if (!PowerPCBase->pp_MMUHTab || !(cause & SRR1_NOT_FOUND) || (ea >> 28) == MMU_TEST_SEG ||
+        !libraryTranslation(PowerPCBase, ea))
     {
         iframe->if_Context.ec_SRR1 |= cause;
         return FALSE;

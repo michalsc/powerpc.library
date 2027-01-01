@@ -309,13 +309,16 @@ struct iframe {
     ULONG                       if_regAltivec[32*4];
     ULONG                       if_VRSAVE;
 #endif
-#if HAVE_BAT
-    struct BATArray             if_BATs[4];
+#if HAVE_BAT || HAVE_MMU
+    struct BATArray             if_BATs[4];     /* HAVE_MMU: the task's BAT0-3, ppc/mmu.c */
 #endif
-#if HAVE_SEGMENTS
+#if HAVE_SEGMENTS || HAVE_MMU
     ULONG                       if_Segments[16];
 #endif
     ULONG                       if_ExcNum;
+#if HAVE_MMU
+    ULONG                       if_SDR1;        /* the task's SDR1 (tp_Table, if set, wins at the exit) */
+#endif
 };
 
 struct ExcInfo {

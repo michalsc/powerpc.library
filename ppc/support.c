@@ -700,7 +700,7 @@ void KillTask(struct PrivatePPCBase* PowerPCBase, struct MsgFrame* myFrame)
     TaskHalt();
 }
 
-APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byteSize)
+APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byteSize, ULONG flags)
 {
     struct MemChunk* currChunk = NULL;
 
@@ -735,10 +735,22 @@ APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byte
             {
                 memHeader->mh_Free -= byteSize;
 
-                UBYTE* buffer = (APTR)currChunk;
-                for (ULONG i=0; i < byteSize; i++)
+                /*
+                    CLEARED ONLY WHEN THE POOL HAS MEMF_CLEAR, as WarpOS and exec's
+                    AllocPooled do; every block was cleared byte by byte before,
+                    which a C library's malloc pool (no MEMF_CLEAR) paid for on every
+                    allocation. From Dennis van der Boon's powerpc.library, 346c78a.
+                    Word stores: byteSize is a multiple of 32, the chunk is aligned
+                    as its puddle.
+                */
+                if (flags & MEMF_CLEAR)
                 {
-                    buffer[i] = 0;
+                    ULONG* buffer = (ULONG*)currChunk;
+
+                    for (ULONG i = 0; i < byteSize / 4; i++)
+                    {
+                        buffer[i] = 0;
+                    }
                 }
             }
         }
@@ -749,11 +761,14 @@ APTR AllocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, ULONG byte
 
 /********************************************************************************************
 *
-*        VOID DeallocatePPC(struct Library*, struct MemHeader*, APTR, ULONG)
+*        ULONG = DeallocatePPC(struct Library*, struct MemHeader*, APTR, ULONG)
+*
+*        0, or ERR_EMEM for a block that is free already, in whole or in part. The free list is
+*        unchanged then.
 *
 *********************************************************************************************/
 
-void DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR memoryBlock, ULONG byteSize)
+ULONG DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR memoryBlock, ULONG byteSize)
 {
     if (byteSize)
     {
@@ -780,16 +795,24 @@ void DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR mem
             {
                 currChunk = currChunk->mc_Next;
             }
-            if (currChunk->mc_Next == testChunk)
+            /*
+                THE CALLER STOPS THE TASK, NOT THIS FUNCTION. HaltError here ran with
+                pp_SemMemory held (FreePooledPPC): the task was removed as its owner and
+                every later pool call waited for ever. All tests come before the first
+                write, so the list is whole when the caller releases the semaphore; the
+                one for a free chunk above the block came after the block was linked.
+                From Dennis van der Boon's powerpc.library, 69ee4e0.
+            */
+            if ((currChunk->mc_Next) && ((ULONG)currChunk->mc_Next < (ULONG)testChunk + freeSize))
             {
-                HaltError(ERR_EMEM);
+                return ERR_EMEM;
             }
 
             if ((currChunk != (struct MemChunk*)&memHeader->mh_First) && ((ULONG)testChunk <= currChunk->mc_Bytes + (ULONG)currChunk))
             {
                 if ((ULONG)testChunk < currChunk->mc_Bytes + (ULONG)currChunk)
                 {
-                    HaltError(ERR_EMEM);
+                    return ERR_EMEM;
                 }
                 currChunk->mc_Bytes += freeSize;
                 testChunk = currChunk;
@@ -805,11 +828,7 @@ void DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR mem
 
             if (nextChunk)
             {
-                if ((ULONG)nextChunk < (ULONG)(testChunk) + testChunk->mc_Bytes)
-                {
-                    HaltError(ERR_EMEM);
-                }
-                else if ((ULONG)nextChunk == (ULONG)(testChunk) + testChunk->mc_Bytes)
+                if ((ULONG)nextChunk == (ULONG)(testChunk) + testChunk->mc_Bytes)
                 {
                     testChunk->mc_Next = nextChunk->mc_Next;
                     testChunk->mc_Bytes = nextChunk->mc_Bytes + testChunk->mc_Bytes;
@@ -818,7 +837,7 @@ void DeallocatePPC(struct PrivatePPCBase*, struct MemHeader* memHeader, APTR mem
             memHeader->mh_Free += freeSize;
         }
     }
-    return;
+    return 0;
 }
 
 void ForbidPPC(struct PrivatePPCBase* PowerPCBase)

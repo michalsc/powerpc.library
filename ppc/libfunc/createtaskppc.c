@@ -32,6 +32,7 @@
 #include "../support.h"
 #include "../../src/powerpc.h"
 #include "../../src/constants.h"
+#include "../mmu.h"
 
 #define TASKPTR_AT      ((sizeof(struct PrivateTask) + 3) & ~3UL)
 
@@ -151,6 +152,9 @@ struct TaskPPC* L_CreateTaskPPC(struct PrivatePPCBase* PowerPCBase, struct TagIt
 
                                         memFrame->if_Context.ec_UPC.ec_SRR0 = myCode;
                                         memFrame->if_Context.ec_SRR1 = MACHINESTATE_DEFAULT | PowerPCBase->pp_MMUMsr;
+#if HAVE_MMU
+                                        MMUInitFrame(PowerPCBase, memFrame);
+#endif
                                         memFrame->if_Context.ec_GPR[2] = getR2();
 
                                         /*

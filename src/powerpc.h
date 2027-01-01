@@ -187,7 +187,10 @@ struct PrivatePPCBase {
         first task. pp_MMUProbe is set by the boot tests: a DSI is recorded then and the
         access skipped, instead of being mapped or reported.
     */
-    ULONG               pp_MMUMsr;      /* MSR_IR|MSR_DR with the MMU on, else 0: ExceptionEntry, new tasks */
+    ULONG               pp_MMUMsr;      /* MSR_IR|MSR_DR with the MMU on, else 0: new tasks */
+    struct BATArray     pp_MMUBATs[4];  /* the library's MMU state: BAT0-3, segment registers, SDR1 */
+    ULONG               pp_MMUSegments[16];
+    ULONG               pp_MMUSDR1;
     ULONG               pp_MMUHTab;
     ULONG               pp_MMUTest;
     ULONG               pp_MMUEvict;

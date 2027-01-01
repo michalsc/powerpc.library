@@ -127,18 +127,14 @@ asm volatile(
 "       mtsprg1 %%r0                                    \n" // SPRG1 == SRR1
 
 "       stwu    %%r1, -%[STACK_ALLOC](%%r1)             \n" // Create frame on stack large enough to skip red zone
-                                                            // Still untranslated: the MMU maps one to one (ppc/mmu.c)
 "       mfcr    %%r0                                    \n" // Back-up CR on stack
 "       stw     %%r0, 4(%%r1)                           \n"
 "       stw     %%r4, 8(%%r1)                           \n" // Back-up r4 on stack
 
-"       mfspr   %%r4, %[BASEREG]                        \n"
-"       lwz     %%r4, %[MMUMSR](%%r4)                   \n" // MSR_IR|MSR_DR if the MMU is on, else 0
-"       mfmsr   %%r0                                    \n"
-"       or      %%r0, %%r0, %%r4                        \n"
-"       mtmsr   %%r0                                    \n" // Reenable MMU
-"       sync                                            \n"
-"       isync                                           \n"
+/*
+    THE KERNEL RUNS UNTRANSLATED TO THE rfi, as WarpOS does: EA = PA for all it touches on Emu68,
+    and the task's own MMU state (ppc/mmu.c) can never get in its way. No MMU enable here.
+*/
 
 "       mfspr   %%r4, %[BASEREG]                        \n" // Load PowerPC base from special SPR
 "       lwz     %%r4, %[POWERPCBASE_THISPPCTASK](%%r4)  \n" // Get PowerPC ThisTask
@@ -191,7 +187,7 @@ asm volatile(
  [IF_CONTEXT_GPR0]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[0])),
  [IF_CONTEXT_GPR3]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[3])),
  [IF_CONTEXT_GPR4]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[4])),
- [MMUMSR]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_MMUMsr)),  /* MSR_FP: StoreFrame, eager mode only */
+                                    /* MSR_FP: StoreFrame, eager mode only */
  [BASEREG]"i"(SPR_BASEREG),
  [STACK_ALLOC]"i"(STACK_ALLOC_SIZE),
  [NULL_FRAME]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_iFrame))
