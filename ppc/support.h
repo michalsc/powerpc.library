@@ -54,6 +54,32 @@ char * strcpy(char *s1, const char *s2);
 
 #define SPR_BASEREG 944
 
+/*
+    SPRG0-3 ARE NOT ALL OURS. iFUSION's guest exception trampoline does "mfspr r1,SPRG0",
+    writes four words at 0(r1)..12(r1) and "mtspr SPRG1,r1", as under WarpOS, where SPRG0
+    is a pointer set once at init and exception entry never writes it (Dennis van der
+    Boon's library, constantsppc.i ZP_EXCSRR0). So:
+      - SRR0 and SRR1 are staged in Emu68's KSCRATCH0/1 (SPR 945/946), not SPRG0/1;
+      - SPRG0 points at SPRG0_SCRATCH, 32 bytes at the top of the boot stack, and is
+        never written after Start();
+      - SPRG2 (LR) and SPRG3 (r0) stay the entry's scratch, iFUSION does not use them.
+*/
+#define SPR_SRR0SAVE    945             /* KSCRATCH0 */
+#define SPR_SRR1SAVE    946             /* KSCRATCH1 */
+
+/*
+    The boot stack: 64 KB below the ROM, r1 = 0xffefff00 at reset (init.c), kept safe by
+    Emu68. After boot it is the kernel's stack: the idle loop runs on it from KSTACK_TOP,
+    and an exception from a task switches to it (ExceptionEntry), because a task's r1
+    need not be usable by the kernel: iFUSION's guest runs with its own r1, a guest
+    address. An exception whose r1 is already in [KSTACK_LOW, KSTACK_TOP] (nested, or
+    from the idle loop) stays on that r1. The idle loop and an exception from a task never
+    use the stack at the same time: idle is always restarted fresh (ResetIdleFrame).
+*/
+#define KSTACK_LOW      0xffef0000
+#define KSTACK_TOP      (0xffefff00 - 64)
+#define SPRG0_SCRATCH   0xffefffe0      /* 32 bytes, above Start()'s frame at 0xffefff00 */
+
 
 static inline __attribute__((always_inline)) uint64_t BE64(uint64_t x)
 {

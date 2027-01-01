@@ -121,15 +121,34 @@ asm volatile(
 "ExceptionEntry:                                        \n"
 "       mtsprg2 %%r0                                    \n" // SPRG3 == r0, SPRG2 == lr
 
-"       mfsrr0  %%r0                                    \n"
-"       mtsprg0 %%r0                                    \n" // SPRG0 == SRR0
-"       mfsrr1  %%r0                                    \n"
-"       mtsprg1 %%r0                                    \n" // SPRG1 == SRR1
-
-"       stwu    %%r1, -%[STACK_ALLOC](%%r1)             \n" // Create frame on stack large enough to skip red zone
-"       mfcr    %%r0                                    \n" // Back-up CR on stack
-"       stw     %%r0, 4(%%r1)                           \n"
+/*
+    THE KERNEL'S OWN STACK (support.h). r4 is parked in KSCRATCH1, which gets SRR1 only
+    below, and CR stays in r0 until the frame exists. The back chain of the new frame is
+    the interrupted r1 in both cases: StoreFrame reads it from 0(r1) as GPR[1].
+*/
+"       mtspr   %[SRR1SAVE], %%r4                       \n" // r4 parked
+"       mfcr    %%r0                                    \n" // CR, kept in r0
+"       lis     %%r4, %[KLOW_H]                         \n"
+"       cmplw   %%r1, %%r4                              \n"
+"       blt     1f                                      \n" // below the kernel stack: a task's r1
+"       lis     %%r4, %[KTOP_H]                         \n"
+"       ori     %%r4, %%r4, %[KTOP_L]                   \n"
+"       cmplw   %%r1, %%r4                              \n"
+"       bgt     1f                                      \n" // above it: a task's r1
+"       stwu    %%r1, -%[STACK_ALLOC](%%r1)             \n" // on it already (nested, idle): stay
+"       b       2f                                      \n"
+"1:     lis     %%r4, %[KTOP_H]                         \n" // a task: the top of the kernel stack
+"       ori     %%r4, %%r4, %[KTOP_L]                   \n"
+"       stw     %%r1, -%[STACK_ALLOC](%%r4)             \n" // back chain = the task's r1
+"       addi    %%r1, %%r4, -%[STACK_ALLOC]             \n"
+"2:     stw     %%r0, 4(%%r1)                           \n" // Back-up CR on stack
+"       mfspr   %%r4, %[SRR1SAVE]                       \n"
 "       stw     %%r4, 8(%%r1)                           \n" // Back-up r4 on stack
+
+"       mfsrr0  %%r0                                    \n"
+"       mtspr   %[SRR0SAVE], %%r0                       \n" // KSCRATCH0 == SRR0 (not SPRG0: iFUSION's)
+"       mfsrr1  %%r0                                    \n"
+"       mtspr   %[SRR1SAVE], %%r0                       \n" // KSCRATCH1 == SRR1 (not SPRG1: iFUSION clobbers it)
 
 /*
     THE KERNEL RUNS UNTRANSLATED TO THE rfi, as WarpOS does: EA = PA for all it touches on Emu68,
@@ -190,6 +209,11 @@ asm volatile(
                                     /* MSR_FP: StoreFrame, eager mode only */
  [BASEREG]"i"(SPR_BASEREG),
  [STACK_ALLOC]"i"(STACK_ALLOC_SIZE),
+ [SRR0SAVE]"i"(SPR_SRR0SAVE),
+ [SRR1SAVE]"i"(SPR_SRR1SAVE),
+ [KLOW_H]"i"((int)(short)(KSTACK_LOW >> 16)),
+ [KTOP_H]"i"((int)(short)(KSTACK_TOP >> 16)),
+ [KTOP_L]"i"(KSTACK_TOP & 0xffff),
  [NULL_FRAME]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_iFrame))
 );
 }
@@ -209,9 +233,9 @@ asm volatile(
 "       lwz     %%r0, %[if_context_gpr0](%%r1)      \n"
 "       mtsprg2 %%r0                                \n"
 "       lwz     %%r1, %[if_context_gpr1](%%r1)      \n"
-"       mfsprg0 %%r0                                \n"
+"       mfspr   %%r0, %[SRR0SAVE]                   \n"
 "       mtsrr0  %%r0                                \n"
-"       mfsprg1 %%r0                                \n"
+"       mfspr   %%r0, %[SRR1SAVE]                   \n"
 "       mtsrr1  %%r0                                \n"
 "       mfsprg3 %%r0                                \n"
 "       mtlr    %%r0                                \n"
@@ -221,7 +245,9 @@ asm volatile(
 :[if_context_cr]"i"(__builtin_offsetof(struct iframe, if_Context.ec_CR)),
  [if_context_gpr0]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[0])),
  [if_context_gpr1]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[1])),
- [if_context_gpr3]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[3]))
+ [if_context_gpr3]"i"(__builtin_offsetof(struct iframe, if_Context.ec_GPR[3])),
+ [SRR0SAVE]"i"(SPR_SRR0SAVE),
+ [SRR1SAVE]"i"(SPR_SRR1SAVE)
 );
 }
 
@@ -262,9 +288,9 @@ asm volatile(
 "       stfd    %%f0,%[IF_CONTEXT_FPR](%%r3)\n"
 "1:     mr      %%r4, %%r3                  \n" // the frame, for Exception_Entry
 #endif
-"       mfsprg0 %%r0                        \n" // SRR0
+"       mfspr   %%r0, %[SRR0SAVE]           \n" // SRR0
 "       stwu    %%r0, 4(%%r3)               \n" 
-"       mfsprg1 %%r0                        \n" // SRR1
+"       mfspr   %%r0, %[SRR1SAVE]           \n" // SRR1
 "       stwu    %%r0, 4(%%r3)               \n"
 "       mfdar   %%r0                        \n" // DAR
 "       stwu    %%r0, 4(%%r3)               \n"
@@ -356,7 +382,7 @@ asm volatile(
 "       stfdu   %%f31,8(%%r3)               \n"
 #endif
 #if HAVE_ALTIVEC
-        mfsprg1 r0
+        mfspr   r0,946                      #SRR1 (KSCRATCH1)
         andis.  r0,r0,PSL_VEC@h
         bne     .DoVMX
         addi    r3,r3,8+8+512+16           #f31, alignstore, vectors, vscr
@@ -510,7 +536,9 @@ asm volatile(
 :[IF_CONTEXT_FPR]"i"(__builtin_offsetof(struct iframe, if_Context.ec_FPR[0])),
  [BASEREG]"i"(SPR_BASEREG),
  [LAZYFPU]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_LazyFPU)),
- [MSRFP]"i"(MSR_FP)
+ [MSRFP]"i"(MSR_FP),
+ [SRR0SAVE]"i"(SPR_SRR0SAVE),
+ [SRR1SAVE]"i"(SPR_SRR1SAVE)
 );
 }
 
@@ -529,9 +557,9 @@ asm volatile(
 "       cmpwi   %%cr7, %%r3, 0                      \n"
 #endif
 "       lwzu    %%r3,4(%%r31)                       \n"
-"       mtsprg0 %%r3                                \n"
+"       mtspr   %[SRR0SAVE], %%r3                   \n"
 "       lwzu    %%r3,4(%%r31)                       \n"
-"       mtsprg1 %%r3                                \n"
+"       mtspr   %[SRR1SAVE], %%r3                   \n"
 "       lwzu    %%r3,4(%%r31)                       \n"
 "       mtdar   %%r3                                \n"
 "       lwzu    %%r3,4(%%r31)                       \n"
@@ -613,7 +641,7 @@ asm volatile(
 "       lfdu    %%f31,8(%%r31)                      \n"
 #endif
 #if HAVE_ALTIVEC
-        mfsprg1 r3
+        mfspr   r3,946                      #SRR1 (KSCRATCH1)
         andis.  r3,r3,PSL_VEC@h
         bne     .DoAV
         addi    %%r31,%%r31,8+8+512+16
@@ -783,6 +811,8 @@ asm volatile(
 "       blr                                         \n"
 :
 :[BASEREG]"i"(SPR_BASEREG),
- [LAZYFPU]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_LazyFPU))
+ [LAZYFPU]"i"(__builtin_offsetof(struct PrivatePPCBase, pp_LazyFPU)),
+ [SRR0SAVE]"i"(SPR_SRR0SAVE),
+ [SRR1SAVE]"i"(SPR_SRR1SAVE)
 );
 }

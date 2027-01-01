@@ -226,7 +226,7 @@ void LibBaseSetup(struct PrivatePPCBase *PowerPCBase)
     see init.c), less one minimal frame. Start() never returns, so its frame is dead
     once the kernel idles.
 */
-#define IDLE_STACK_TOP  (0xffefff00 - 64)
+#define IDLE_STACK_TOP  KSTACK_TOP      /* support.h: also where an exception from a task switches to */
 
 /* The idle task: no context of its own, every exit with no task running comes back here */
 static void __attribute__((noreturn, used)) IdleLoop(void)
@@ -264,8 +264,11 @@ void Start()
     uint32_t msr = getMSR();
     setMSR(msr & MSR_IP);
 
-    /* Reset SPRG0..3 */
-    asm volatile("mtsprg0 %0; mtsprg1 %0; mtsprg2 %0; mtsprg3 %0"::"r"(0));
+    /* SPRG0: a pointer to scratch memory for good, as WarpOS sets it up (support.h); SPRG1..3 cleared */
+    for (int i = 0; i < 8; i++)
+        ((volatile ULONG*)SPRG0_SCRATCH)[i] = 0;
+    asm volatile("mtsprg0 %0"::"r"(SPRG0_SCRATCH));
+    asm volatile("mtsprg1 %0; mtsprg2 %0; mtsprg3 %0"::"r"(0));
 
     /* Nothing can be really done here until the PowerPC base is set up by m68k part */
     kprintf("[PPC] Booting Emu68-PowerPC Kernel\n");
@@ -401,7 +404,7 @@ void CommonExcError(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe);
 
     THE KERNEL ITSELF USES NO FP. With FP off in exception context, an FP instruction
     there would raise the FP unavailable exception inside an exception, which is not
-    recoverable (SPRG0/1 are overwritten). The disassembly of the ROM shows FP only in
+    recoverable (the SRR0/SRR1 staging registers are overwritten). The disassembly of the ROM shows FP only in
     the frame code, RunCPP (task context) and the %f path of vkprintf_pc; no kernel
     kprintf uses %f. Code that needs FP in exception context, and user code called
     from there, goes through KFPUCallout first.
