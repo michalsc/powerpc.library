@@ -604,6 +604,115 @@ static void KFPUDisown(struct PrivatePPCBase *PowerPCBase, struct TaskPPC *task)
         PowerPCBase->pp_FPUOwner = NULL;
 }
 
+/*
+    EXCF_SMALLCONTEXT: the handler runs with the interrupted code's registers
+    loaded, r2 = EXCATTR_DATA and r3 = a struct XContext (xco_ExcID, xco_R3),
+    and the library stores them back as the handler leaves them: r0 and r4-r31,
+    CTR and XER, and r3 through xco_R3. It runs on this exception's stack, so
+    r1 is not the task's and is not stored back, nor is r2. CR and LR stay the
+    frame's: the XContext offers no way to change them, and a handler written
+    in C changes CR fields it need not keep (as the library of Dennis van der
+    Boon, kernel.s _SmallExcHandler). FPRs are neither loaded nor stored.
+
+    SmallExcCall(code, data, xcontext, context): the caller's non-volatiles
+    r13-r31, r2 and CR are saved in its own 160-byte frame, the only registers
+    the handler's values replace. Frame: 16..91 r13-r31, 96 r2, 100 context,
+    104 xcontext, 108 status, 112 the handler's r4, 116 CR, 164 the caller's lr.
+*/
+#define SEC_CTR     __builtin_offsetof(struct EXCContext, ec_CTR)
+#define SEC_XER     __builtin_offsetof(struct EXCContext, ec_XER)
+#define SEC_CR      __builtin_offsetof(struct EXCContext, ec_CR)
+#define SEC_GPR(n)  (__builtin_offsetof(struct EXCContext, ec_GPR) + 4 * (n))
+
+ULONG SmallExcCall(APTR code, ULONG data, struct XContext* xc, struct EXCContext* ctx);
+
+void __attribute__((used)) __stub_small_exc_call(void)
+{
+asm volatile(
+"       .globl  SmallExcCall                \n"
+"SmallExcCall:                              \n"
+"       stwu    %%r1, -160(%%r1)            \n"
+"       mflr    %%r0                        \n"
+"       stw     %%r0, 164(%%r1)             \n"
+"       stmw    %%r13, 16(%%r1)             \n"
+"       stw     %%r2, 96(%%r1)              \n"
+"       stw     %%r6, 100(%%r1)             \n"
+"       stw     %%r5, 104(%%r1)             \n"
+"       mfcr    %%r0                        \n" /* cr2-cr4 are the caller's too */
+"       stw     %%r0, 116(%%r1)             \n"
+"       mtlr    %%r3                        \n" /* the handler                  */
+"       mr      %%r2, %%r4                  \n" /* EXCATTR_DATA                 */
+"       mr      %%r3, %%r6                  \n" /* the context, loaded from r3  */
+"       lwz     %%r0, %[ctr](%%r3)          \n"
+"       mtctr   %%r0                        \n"
+"       lwz     %%r0, %[xer](%%r3)          \n"
+"       mtxer   %%r0                        \n"
+"       lwz     %%r0, %[cr](%%r3)           \n"
+"       mtcr    %%r0                        \n"
+"       lwz     %%r0, %[g0](%%r3)           \n"
+"       lwz     %%r4, %[g4](%%r3)           \n"
+"       lwz     %%r5, %[g5](%%r3)           \n"
+"       lwz     %%r6, %[g6](%%r3)           \n"
+"       lwz     %%r7, %[g7](%%r3)           \n"
+"       lwz     %%r8, %[g8](%%r3)           \n"
+"       lwz     %%r9, %[g9](%%r3)           \n"
+"       lwz     %%r10, %[g10](%%r3)         \n"
+"       lwz     %%r11, %[g11](%%r3)         \n"
+"       lwz     %%r12, %[g12](%%r3)         \n"
+"       lmw     %%r13, %[g13](%%r3)         \n" /* base r3, outside r13-r31     */
+"       lwz     %%r3, 104(%%r1)             \n" /* the XContext                 */
+"       blrl                                \n"
+"       stw     %%r3, 108(%%r1)             \n" /* the status                   */
+"       stw     %%r4, 112(%%r1)             \n"
+"       lwz     %%r4, 100(%%r1)             \n" /* the context                  */
+"       stw     %%r0, %[g0](%%r4)           \n"
+"       stw     %%r5, %[g5](%%r4)           \n"
+"       stw     %%r6, %[g6](%%r4)           \n"
+"       stw     %%r7, %[g7](%%r4)           \n"
+"       stw     %%r8, %[g8](%%r4)           \n"
+"       stw     %%r9, %[g9](%%r4)           \n"
+"       stw     %%r10, %[g10](%%r4)         \n"
+"       stw     %%r11, %[g11](%%r4)         \n"
+"       stw     %%r12, %[g12](%%r4)         \n"
+"       stmw    %%r13, %[g13](%%r4)         \n"
+"       lwz     %%r0, 112(%%r1)             \n"
+"       stw     %%r0, %[g4](%%r4)           \n"
+"       mfctr   %%r0                        \n"
+"       stw     %%r0, %[ctr](%%r4)          \n"
+"       mfxer   %%r0                        \n"
+"       stw     %%r0, %[xer](%%r4)          \n"
+"       lwz     %%r0, 116(%%r1)             \n"
+"       mtcr    %%r0                        \n"
+"       lwz     %%r2, 96(%%r1)              \n"
+"       lmw     %%r13, 16(%%r1)             \n"
+"       lwz     %%r0, 164(%%r1)             \n"
+"       mtlr    %%r0                        \n"
+"       lwz     %%r3, 108(%%r1)             \n"
+"       addi    %%r1, %%r1, 160             \n"
+"       blr                                 \n"
+:
+:[ctr]"i"(SEC_CTR), [xer]"i"(SEC_XER), [cr]"i"(SEC_CR),
+ [g0]"i"(SEC_GPR(0)), [g4]"i"(SEC_GPR(4)), [g5]"i"(SEC_GPR(5)), [g6]"i"(SEC_GPR(6)),
+ [g7]"i"(SEC_GPR(7)), [g8]"i"(SEC_GPR(8)), [g9]"i"(SEC_GPR(9)), [g10]"i"(SEC_GPR(10)),
+ [g11]"i"(SEC_GPR(11)), [g12]"i"(SEC_GPR(12)), [g13]"i"(SEC_GPR(13))
+);
+}
+
+static ULONG SmallExcHandler(struct PrivatePPCBase* PowerPCBase, struct ExcData* data, struct iframe* iframe)
+{
+    struct XContext xc;
+    ULONG status;
+
+    xc.xco_ExcID = iframe->if_Context.ec_ExcID;
+    xc.xco_R3    = iframe->if_Context.ec_GPR[3];
+
+    KFPUCallout(PowerPCBase);   /* a handler that uses FP must not trap in exception context */
+    status = SmallExcCall(data->ed_Code, data->ed_Data, &xc, &iframe->if_Context);
+
+    iframe->if_Context.ec_GPR[3] = xc.xco_R3;
+    return status;
+}
+
 ULONG CommonExcHandler(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe, struct List* excList)
 {
     struct ExcData* nxtNode;
@@ -637,7 +746,7 @@ ULONG CommonExcHandler(struct PrivatePPCBase* PowerPCBase, struct iframe* iframe
                 }
                 else if (currNode->ed_Flags & EXCF_SMALLCONTEXT)
                 {
-                    //status = SmallExcHandler(currNode, iframe);
+                    status = SmallExcHandler(PowerPCBase, currNode, iframe);
                 }
                 if (status == EXCRETURN_ABORT)
                 {
